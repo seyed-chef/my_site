@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+build/
+.env
+.env.local
+.env.*.local
+data/*.db
+data/*.db-*
+data/uploads/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+npm-debug.log*
+.preview/
+AGENTS.md
+.freebuff/

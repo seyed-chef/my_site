@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SHS">
+  <rect width="64" height="64" rx="12" fill="#0b1016"/>
+  <path d="M10 46.5h44" stroke="#eef2f7" stroke-opacity=".28" stroke-width="1"/>
+  <path d="M14 46.5v-5M22 46.5v-8M30 46.5v-5M38 46.5v-8M46 46.5v-5M54 46.5v-8" stroke="#6ea3ff" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="32" y="31" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="24" fill="#f1eee6" letter-spacing="1">SHS</text>
+</svg>
