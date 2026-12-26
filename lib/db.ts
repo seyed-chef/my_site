@@ -1,4 +1,4 @@
-import Database from "better-sqlite3";
+import Database from "libsql";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -29,12 +29,12 @@ export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 const DB_PATH = path.join(DATA_DIR, "site.db");
 
 declare global {
-  var __shsDb: Database.Database | undefined;
+  var __shsDb: InstanceType<typeof Database> | undefined;
 }
 
-function createSchema(db: Database.Database) {
-  db.pragma("journal_mode = WAL");
-  db.pragma("foreign_keys = ON");
+function createSchema(db: InstanceType<typeof Database>) {
+  try { db.pragma("journal_mode = WAL"); } catch { /* embedded replica manages its own journal */ }
+  try { db.pragma("foreign_keys = ON"); } catch { /* ignore */ }
   db.exec(`
     CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
@@ -138,6 +138,7 @@ function createSchema(db: Database.Database) {
       stored_name TEXT NOT NULL,
       mime TEXT NOT NULL,
       size INTEGER NOT NULL,
+      data BLOB,
       created_at TEXT NOT NULL
     );
 
@@ -162,7 +163,7 @@ function createSchema(db: Database.Database) {
   `);
 }
 
-function seedIfEmpty(db: Database.Database) {
+function seedIfEmpty(db: InstanceType<typeof Database>) {
   const now = new Date().toISOString();
 
   const settingsCount = db.prepare("SELECT COUNT(*) AS c FROM settings").get() as { c: number };
@@ -340,7 +341,7 @@ function seedIfEmpty(db: Database.Database) {
   }
 }
 
-function migrateSkillsTable(db: Database.Database) {
+function migrateSkillsTable(db: InstanceType<typeof Database>) {
   const cols = new Set(
     (db.prepare("PRAGMA table_info(skills)").all() as { name: string }[]).map((c) => c.name),
   );
@@ -356,12 +357,34 @@ function migrateSkillsTable(db: Database.Database) {
   }
 }
 
-export function getDb(): Database.Database {
+function migrateOrderFilesTable(db: InstanceType<typeof Database>) {
+  const cols = new Set(
+    (db.prepare("PRAGMA table_info(order_files)").all() as { name: string }[]).map((c) => c.name),
+  );
+  if (!cols.has("data")) db.exec("ALTER TABLE order_files ADD COLUMN data BLOB");
+}
+
+export function getDb(): InstanceType<typeof Database> {
   if (globalThis.__shsDb) return globalThis.__shsDb;
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
   if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-  const db = new Database(DB_PATH);
+  const syncUrl = process.env.TURSO_DATABASE_URL;
+  const authToken = process.env.TURSO_AUTH_TOKEN;
+  const db =
+    syncUrl && authToken
+      ? new Database(DB_PATH, { syncUrl, authToken } as { syncUrl: string; authToken: string })
+      : new Database(DB_PATH);
+  if (syncUrl && authToken) {
+    // Embedded replica: pull the cloud database before serving, then keep
+    // pulling remote changes. Writes are forwarded to the cloud primary.
+    try { db.sync(); } catch (err) { console.error("Turso initial sync failed", err); }
+    const timer = setInterval(() => {
+      try { db.sync(); } catch (err) { console.error("Turso sync failed", err); }
+    }, 60_000);
+    timer.unref?.();
+  }
   createSchema(db);
+  migrateOrderFilesTable(db);
   seedIfEmpty(db);
   globalThis.__shsDb = db;
   return db;
@@ -1009,15 +1032,17 @@ export function createUploadFile(record: {
   storedName: string;
   mime: string;
   size: number;
+  data?: Buffer;
 }): OrderFileRecord {
   const now = new Date().toISOString();
   getDb()
     .prepare(
-      `INSERT INTO order_files (id, order_id, original_name, stored_name, mime, size, created_at)
-       VALUES (?, NULL, ?, ?, ?, ?, ?)`,
+      `INSERT INTO order_files (id, order_id, original_name, stored_name, mime, size, data, created_at)
+       VALUES (?, NULL, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(record.id, record.originalName, record.storedName, record.mime, record.size, now);
-  return { ...record, orderId: null, createdAt: now };
+    .run(record.id, record.originalName, record.storedName, record.mime, record.size, record.data ?? null, now);
+  const { data: _data, ...rest } = record;
+  return { ...rest, orderId: null, createdAt: now };
 }
 
 export function getFileById(id: string): OrderFileRecord | null {
@@ -1025,6 +1050,16 @@ export function getFileById(id: string): OrderFileRecord | null {
     | FileRow
     | undefined;
   return row ? rowToFile(row) : null;
+}
+
+export function getFileData(id: string): Buffer | null {
+  const row = getDb().prepare("SELECT data, stored_name FROM order_files WHERE id = ?").get(id) as
+    | { data: ArrayBuffer | Uint8Array | null; stored_name: string }
+    | undefined;
+  if (!row) return null;
+  if (row.data) return Buffer.from(row.data as ArrayBuffer);
+  const p = path.join(UPLOAD_DIR, row.stored_name);
+  return fs.existsSync(p) ? fs.readFileSync(p) : null;
 }
 
 export function listOrderFiles(orderId: string): OrderFileRecord[] {

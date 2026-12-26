@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
-import { cleanupOrphanUploads, createUploadFile, UPLOAD_DIR } from "@/lib/db";
+import { cleanupOrphanUploads, createUploadFile } from "@/lib/db";
 import { jsonError } from "@/lib/api";
 import { clientKey, rateLimit, sameOrigin } from "@/lib/rate-limit";
 
@@ -50,7 +48,6 @@ export async function POST(request: Request) {
   }
 
   cleanupOrphanUploads();
-  if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
   const saved = [];
   for (const file of entries) {
@@ -68,13 +65,13 @@ export async function POST(request: Request) {
     const id = crypto.randomUUID();
     const storedName = `${id}.${ext}`;
     const buffer = Buffer.from(await file.arrayBuffer());
-    fs.writeFileSync(path.join(UPLOAD_DIR, storedName), buffer);
     const record = createUploadFile({
       id,
       originalName,
       storedName,
       mime: file.type,
       size: file.size,
+      data: buffer,
     });
     saved.push({ id: record.id, name: record.originalName, size: record.size, mime: record.mime });
   }
