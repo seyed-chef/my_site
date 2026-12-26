@@ -35,13 +35,15 @@ declare global {
 function createSchema(db: InstanceType<typeof Database>) {
   try { db.pragma("journal_mode = WAL"); } catch { /* embedded replica manages its own journal */ }
   try { db.pragma("foreign_keys = ON"); } catch { /* ignore */ }
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS settings (
+  for (const stmt of SCHEMA_STATEMENTS) db.prepare(stmt).run();
+}
+
+const SCHEMA_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS projects (
+    )`,
+  `CREATE TABLE IF NOT EXISTS projects (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       slug TEXT NOT NULL UNIQUE,
       title TEXT NOT NULL,
@@ -68,9 +70,8 @@ function createSchema(db: InstanceType<typeof Database>) {
       sort INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS skills (
+    )`,
+  `CREATE TABLE IF NOT EXISTS skills (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       name_en TEXT NOT NULL DEFAULT '',
@@ -88,9 +89,8 @@ function createSchema(db: InstanceType<typeof Database>) {
       needs_confirmation INTEGER NOT NULL DEFAULT 0,
       active INTEGER NOT NULL DEFAULT 1,
       sort INTEGER NOT NULL DEFAULT 0
-    );
-
-    CREATE TABLE IF NOT EXISTS experiences (
+    )`,
+  `CREATE TABLE IF NOT EXISTS experiences (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
       field TEXT NOT NULL DEFAULT '',
@@ -103,9 +103,8 @@ function createSchema(db: InstanceType<typeof Database>) {
       related_project TEXT NOT NULL DEFAULT '',
       needs_confirmation INTEGER NOT NULL DEFAULT 0,
       sort INTEGER NOT NULL DEFAULT 0
-    );
-
-    CREATE TABLE IF NOT EXISTS services (
+    )`,
+  `CREATE TABLE IF NOT EXISTS services (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       slug TEXT NOT NULL UNIQUE,
       title TEXT NOT NULL,
@@ -117,9 +116,8 @@ function createSchema(db: InstanceType<typeof Database>) {
       steps TEXT NOT NULL DEFAULT '[]',
       active INTEGER NOT NULL DEFAULT 1,
       sort INTEGER NOT NULL DEFAULT 0
-    );
-
-    CREATE TABLE IF NOT EXISTS orders (
+    )`,
+  `CREATE TABLE IF NOT EXISTS orders (
       id TEXT PRIMARY KEY,
       data TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'new',
@@ -129,9 +127,8 @@ function createSchema(db: InstanceType<typeof Database>) {
       contact_phone TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS order_files (
+    )`,
+  `CREATE TABLE IF NOT EXISTS order_files (
       id TEXT PRIMARY KEY,
       order_id TEXT,
       original_name TEXT NOT NULL,
@@ -140,18 +137,16 @@ function createSchema(db: InstanceType<typeof Database>) {
       size INTEGER NOT NULL,
       data BLOB,
       created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS order_prompts (
+    )`,
+  `CREATE TABLE IF NOT EXISTS order_prompts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       order_id TEXT NOT NULL,
       version INTEGER NOT NULL,
       content TEXT NOT NULL,
       created_at TEXT NOT NULL,
       FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
-    );
-
-    CREATE TABLE IF NOT EXISTS messages (
+    )`,
+  `CREATE TABLE IF NOT EXISTS messages (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       email TEXT NOT NULL,
@@ -159,9 +154,8 @@ function createSchema(db: InstanceType<typeof Database>) {
       body TEXT NOT NULL,
       read INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
-    );
-  `);
-}
+    )`,
+];
 
 function seedIfEmpty(db: InstanceType<typeof Database>) {
   const now = new Date().toISOString();
@@ -187,7 +181,7 @@ function seedIfEmpty(db: InstanceType<typeof Database>) {
         @features, @tech, @sections, @live_url, @repo_url, @visual, @sort, @created_at, @updated_at
       )
     `);
-    const tx = db.transaction(() => {
+    {
       for (const p of seedProjects) {
         insertProject.run({
           slug: p.slug,
@@ -217,8 +211,7 @@ function seedIfEmpty(db: InstanceType<typeof Database>) {
           updated_at: now,
         });
       }
-    });
-    tx();
+    }
   }
 
   migrateSkillsTable(db);
@@ -234,7 +227,7 @@ function seedIfEmpty(db: InstanceType<typeof Database>) {
         @related_projects, @tools, @hand, @finger, @art, @needs_confirmation, @active, @sort
       )
     `);
-    const tx = db.transaction(() => {
+    {
       for (const s of seedSkills) {
         const place = skillFingerPlacements[s.nameEn];
         insertSkill.run({
@@ -256,8 +249,7 @@ function seedIfEmpty(db: InstanceType<typeof Database>) {
           sort: s.sort,
         });
       }
-    });
-    tx();
+    }
   }
 
   // Existing databases: place the ten chosen skills on the two hands once.
@@ -269,7 +261,7 @@ function seedIfEmpty(db: InstanceType<typeof Database>) {
       UPDATE skills SET hand = @hand, finger = @finger, art = @art, tools = @tools,
         related_projects = @related_projects WHERE name_en = @name_en
     `);
-    const tx = db.transaction(() => {
+    {
       for (const [nameEn, place] of Object.entries(skillFingerPlacements)) {
         update.run({
           name_en: nameEn,
@@ -280,8 +272,7 @@ function seedIfEmpty(db: InstanceType<typeof Database>) {
           related_projects: JSON.stringify(place.relatedProjects),
         });
       }
-    });
-    tx();
+    }
   }
 
   const experienceCount = db.prepare("SELECT COUNT(*) AS c FROM experiences").get() as { c: number };
@@ -295,7 +286,7 @@ function seedIfEmpty(db: InstanceType<typeof Database>) {
         @needs_confirmation, @sort
       )
     `);
-    const tx = db.transaction(() => {
+    {
       for (const e of seedExperiences) {
         insertExp.run({
           title: e.title,
@@ -311,8 +302,7 @@ function seedIfEmpty(db: InstanceType<typeof Database>) {
           sort: e.sort,
         });
       }
-    });
-    tx();
+    }
   }
 
   const serviceCount = db.prepare("SELECT COUNT(*) AS c FROM services").get() as { c: number };
@@ -321,7 +311,7 @@ function seedIfEmpty(db: InstanceType<typeof Database>) {
       INSERT INTO services (slug, title, icon, summary, problem, audience, deliverable, steps, active, sort)
       VALUES (@slug, @title, @icon, @summary, @problem, @audience, @deliverable, @steps, @active, @sort)
     `);
-    const tx = db.transaction(() => {
+    {
       for (const s of seedServices) {
         insertService.run({
           slug: s.slug,
@@ -336,8 +326,7 @@ function seedIfEmpty(db: InstanceType<typeof Database>) {
           sort: s.sort,
         });
       }
-    });
-    tx();
+    }
   }
 }
 
@@ -353,7 +342,7 @@ function migrateSkillsTable(db: InstanceType<typeof Database>) {
     ["art", "TEXT NOT NULL DEFAULT 'auto'"],
   ];
   for (const [name, def] of added) {
-    if (!cols.has(name)) db.exec(`ALTER TABLE skills ADD COLUMN ${name} ${def}`);
+    if (!cols.has(name)) db.prepare(`ALTER TABLE skills ADD COLUMN ${name} ${def}`).run();
   }
 }
 
@@ -361,7 +350,7 @@ function migrateOrderFilesTable(db: InstanceType<typeof Database>) {
   const cols = new Set(
     (db.prepare("PRAGMA table_info(order_files)").all() as { name: string }[]).map((c) => c.name),
   );
-  if (!cols.has("data")) db.exec("ALTER TABLE order_files ADD COLUMN data BLOB");
+  if (!cols.has("data")) db.prepare("ALTER TABLE order_files ADD COLUMN data BLOB").run();
 }
 
 export function getDb(): InstanceType<typeof Database> {
@@ -370,19 +359,12 @@ export function getDb(): InstanceType<typeof Database> {
   if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   const syncUrl = process.env.TURSO_DATABASE_URL;
   const authToken = process.env.TURSO_AUTH_TOKEN;
+  // Remote mode: every query goes to the Turso cloud database, so orders,
+  // messages and uploads survive restarts on ephemeral hosting.
   const db =
     syncUrl && authToken
-      ? new Database(DB_PATH, { syncUrl, authToken } as { syncUrl: string; authToken: string })
+      ? new Database(syncUrl, { authToken } as { syncUrl?: string; authToken: string })
       : new Database(DB_PATH);
-  if (syncUrl && authToken) {
-    // Embedded replica: pull the cloud database before serving, then keep
-    // pulling remote changes. Writes are forwarded to the cloud primary.
-    try { db.sync(); } catch (err) { console.error("Turso initial sync failed", err); }
-    const timer = setInterval(() => {
-      try { db.sync(); } catch (err) { console.error("Turso sync failed", err); }
-    }, 60_000);
-    timer.unref?.();
-  }
   createSchema(db);
   migrateOrderFilesTable(db);
   seedIfEmpty(db);
@@ -929,7 +911,7 @@ export function createOrder(
   const db = getDb();
   const id = makeOrderId();
   const now = new Date().toISOString();
-  const tx = db.transaction(() => {
+  {
     db.prepare(
       `INSERT INTO orders (id, data, status, notes, contact_name, contact_email, contact_phone, created_at, updated_at)
        VALUES (?, ?, 'new', '', ?, ?, ?, ?, ?)`,
@@ -946,8 +928,7 @@ export function createOrder(
       "UPDATE order_files SET order_id = ? WHERE id = ? AND order_id IS NULL",
     );
     for (const fileId of fileIds) bind.run(id, fileId);
-  });
-  tx();
+  }
   return getOrder(id)!;
 }
 
