@@ -32,6 +32,39 @@ declare global {
   var __shsDb: InstanceType<typeof Database> | undefined;
 }
 
+type Db = InstanceType<typeof Database>;
+
+// libsql remote mode does not bind @named parameters, so translate them to
+// positional ? parameters (expanding repeats) before preparing.
+function withPositionalParams(db: Db): Db {
+  const origPrepare = db.prepare.bind(db);
+  db.prepare = ((sql: string) => {
+    const names: string[] = [];
+    const translated = sql.replace(/@([A-Za-z_][A-Za-z0-9_]*)/g, (_m, name: string) => {
+      names.push(name);
+      return "?";
+    });
+    const stmt = origPrepare(translated);
+    if (!names.length) return stmt;
+    const expand = (args: unknown[]) => {
+      const first = args[0];
+      if (args.length === 1 && first && typeof first === "object" && !Buffer.isBuffer(first) && !(first instanceof Uint8Array)) {
+        const obj = first as Record<string, unknown>;
+        return names.map((n) => obj[n] ?? null);
+      }
+      return args;
+    };
+    const origRun = stmt.run.bind(stmt);
+    const origGet = stmt.get.bind(stmt);
+    const origAll = stmt.all.bind(stmt);
+    stmt.run = (...args: unknown[]) => origRun(...expand(args));
+    stmt.get = (...args: unknown[]) => origGet(...expand(args));
+    stmt.all = (...args: unknown[]) => origAll(...expand(args));
+    return stmt;
+  }) as Db["prepare"];
+  return db;
+}
+
 function createSchema(db: InstanceType<typeof Database>) {
   try { db.pragma("journal_mode = WAL"); } catch { /* embedded replica manages its own journal */ }
   try { db.pragma("foreign_keys = ON"); } catch { /* ignore */ }
@@ -361,10 +394,11 @@ export function getDb(): InstanceType<typeof Database> {
   const authToken = process.env.TURSO_AUTH_TOKEN;
   // Remote mode: every query goes to the Turso cloud database, so orders,
   // messages and uploads survive restarts on ephemeral hosting.
-  const db =
+  const db = withPositionalParams(
     syncUrl && authToken
       ? new Database(syncUrl, { authToken } as { syncUrl?: string; authToken: string })
-      : new Database(DB_PATH);
+      : new Database(DB_PATH),
+  );
   createSchema(db);
   migrateOrderFilesTable(db);
   seedIfEmpty(db);
