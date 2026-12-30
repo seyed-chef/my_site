@@ -1,4 +1,4 @@
-import Database from "better-sqlite3";
+import Database from "libsql";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -29,19 +29,54 @@ export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 const DB_PATH = path.join(DATA_DIR, "site.db");
 
 declare global {
-  var __shsDb: Database.Database | undefined;
+  var __shsDb: InstanceType<typeof Database> | undefined;
 }
 
-function createSchema(db: Database.Database) {
-  db.pragma("journal_mode = WAL");
-  db.pragma("foreign_keys = ON");
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS settings (
+type Db = InstanceType<typeof Database>;
+
+// libsql remote mode does not bind @named parameters, so translate them to
+// positional ? parameters (expanding repeats) before preparing.
+function withPositionalParams(db: Db): Db {
+  const origPrepare = db.prepare.bind(db);
+  db.prepare = ((sql: string) => {
+    const names: string[] = [];
+    const translated = sql.replace(/@([A-Za-z_][A-Za-z0-9_]*)/g, (_m, name: string) => {
+      names.push(name);
+      return "?";
+    });
+    const stmt = origPrepare(translated);
+    if (!names.length) return stmt;
+    const expand = (args: unknown[]) => {
+      const first = args[0];
+      if (args.length === 1 && first && typeof first === "object" && !Buffer.isBuffer(first) && !(first instanceof Uint8Array)) {
+        const obj = first as Record<string, unknown>;
+        return names.map((n) => obj[n] ?? null);
+      }
+      return args;
+    };
+    const origRun = stmt.run.bind(stmt);
+    const origGet = stmt.get.bind(stmt);
+    const origAll = stmt.all.bind(stmt);
+    stmt.run = (...args: unknown[]) => origRun(...expand(args));
+    stmt.get = (...args: unknown[]) => origGet(...expand(args));
+    stmt.all = (...args: unknown[]) => origAll(...expand(args));
+    return stmt;
+  }) as Db["prepare"];
+  return db;
+}
+
+function createSchema(db: InstanceType<typeof Database>) {
+  try { db.pragma("journal_mode = WAL"); } catch { /* embedded replica manages its own journal */ }
+  try { db.pragma("foreign_keys = ON"); } catch { /* ignore */ }
+  for (const stmt of SCHEMA_STATEMENTS) db.prepare(stmt).run();
+}
+
+const SCHEMA_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS projects (
+    )`,
+  `CREATE TABLE IF NOT EXISTS projects (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       slug TEXT NOT NULL UNIQUE,
       title TEXT NOT NULL,
@@ -68,9 +103,8 @@ function createSchema(db: Database.Database) {
       sort INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS skills (
+    )`,
+  `CREATE TABLE IF NOT EXISTS skills (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       name_en TEXT NOT NULL DEFAULT '',
@@ -88,9 +122,8 @@ function createSchema(db: Database.Database) {
       needs_confirmation INTEGER NOT NULL DEFAULT 0,
       active INTEGER NOT NULL DEFAULT 1,
       sort INTEGER NOT NULL DEFAULT 0
-    );
-
-    CREATE TABLE IF NOT EXISTS experiences (
+    )`,
+  `CREATE TABLE IF NOT EXISTS experiences (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
       field TEXT NOT NULL DEFAULT '',
@@ -103,9 +136,8 @@ function createSchema(db: Database.Database) {
       related_project TEXT NOT NULL DEFAULT '',
       needs_confirmation INTEGER NOT NULL DEFAULT 0,
       sort INTEGER NOT NULL DEFAULT 0
-    );
-
-    CREATE TABLE IF NOT EXISTS services (
+    )`,
+  `CREATE TABLE IF NOT EXISTS services (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       slug TEXT NOT NULL UNIQUE,
       title TEXT NOT NULL,
@@ -117,9 +149,8 @@ function createSchema(db: Database.Database) {
       steps TEXT NOT NULL DEFAULT '[]',
       active INTEGER NOT NULL DEFAULT 1,
       sort INTEGER NOT NULL DEFAULT 0
-    );
-
-    CREATE TABLE IF NOT EXISTS orders (
+    )`,
+  `CREATE TABLE IF NOT EXISTS orders (
       id TEXT PRIMARY KEY,
       data TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'new',
@@ -129,28 +160,26 @@ function createSchema(db: Database.Database) {
       contact_phone TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS order_files (
+    )`,
+  `CREATE TABLE IF NOT EXISTS order_files (
       id TEXT PRIMARY KEY,
       order_id TEXT,
       original_name TEXT NOT NULL,
       stored_name TEXT NOT NULL,
       mime TEXT NOT NULL,
       size INTEGER NOT NULL,
+      data BLOB,
       created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS order_prompts (
+    )`,
+  `CREATE TABLE IF NOT EXISTS order_prompts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       order_id TEXT NOT NULL,
       version INTEGER NOT NULL,
       content TEXT NOT NULL,
       created_at TEXT NOT NULL,
       FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
-    );
-
-    CREATE TABLE IF NOT EXISTS messages (
+    )`,
+  `CREATE TABLE IF NOT EXISTS messages (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       email TEXT NOT NULL,
@@ -158,18 +187,16 @@ function createSchema(db: Database.Database) {
       subject TEXT NOT NULL DEFAULT '',
       body TEXT NOT NULL,
       read INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS rate_limits (
+        created_at TEXT NOT NULL
+    )`,
+  `CREATE TABLE IF NOT EXISTS rate_limits (
       key TEXT PRIMARY KEY,
       count INTEGER NOT NULL,
       reset_at INTEGER NOT NULL
-    );
-  `);
-}
+    )`,
+];
 
-function seedIfEmpty(db: Database.Database) {
+function seedIfEmpty(db: InstanceType<typeof Database>) {
   const now = new Date().toISOString();
 
   const settingsCount = db.prepare("SELECT COUNT(*) AS c FROM settings").get() as { c: number };
@@ -193,7 +220,7 @@ function seedIfEmpty(db: Database.Database) {
         @features, @tech, @sections, @live_url, @repo_url, @visual, @sort, @created_at, @updated_at
       )
     `);
-    const tx = db.transaction(() => {
+    {
       for (const p of seedProjects) {
         insertProject.run({
           slug: p.slug,
@@ -223,8 +250,7 @@ function seedIfEmpty(db: Database.Database) {
           updated_at: now,
         });
       }
-    });
-    tx();
+    }
   }
 
   migrateSkillsTable(db);
@@ -242,7 +268,7 @@ function seedIfEmpty(db: Database.Database) {
         @related_projects, @tools, @hand, @finger, @art, @needs_confirmation, @active, @sort
       )
     `);
-    const tx = db.transaction(() => {
+    {
       for (const s of seedSkills) {
         const place = skillFingerPlacements[s.nameEn];
         insertSkill.run({
@@ -264,8 +290,7 @@ function seedIfEmpty(db: Database.Database) {
           sort: s.sort,
         });
       }
-    });
-    tx();
+    }
   }
 
   // Existing databases: place the ten chosen skills on the two hands once.
@@ -277,7 +302,7 @@ function seedIfEmpty(db: Database.Database) {
       UPDATE skills SET hand = @hand, finger = @finger, art = @art, tools = @tools,
         related_projects = @related_projects WHERE name_en = @name_en
     `);
-    const tx = db.transaction(() => {
+    {
       for (const [nameEn, place] of Object.entries(skillFingerPlacements)) {
         update.run({
           name_en: nameEn,
@@ -288,8 +313,7 @@ function seedIfEmpty(db: Database.Database) {
           related_projects: JSON.stringify(place.relatedProjects),
         });
       }
-    });
-    tx();
+    }
   }
 
   const experienceCount = db.prepare("SELECT COUNT(*) AS c FROM experiences").get() as { c: number };
@@ -303,7 +327,7 @@ function seedIfEmpty(db: Database.Database) {
         @needs_confirmation, @sort
       )
     `);
-    const tx = db.transaction(() => {
+    {
       for (const e of seedExperiences) {
         insertExp.run({
           title: e.title,
@@ -319,8 +343,7 @@ function seedIfEmpty(db: Database.Database) {
           sort: e.sort,
         });
       }
-    });
-    tx();
+    }
   }
 
   const serviceCount = db.prepare("SELECT COUNT(*) AS c FROM services").get() as { c: number };
@@ -329,7 +352,7 @@ function seedIfEmpty(db: Database.Database) {
       INSERT INTO services (slug, title, icon, summary, problem, audience, deliverable, steps, active, sort)
       VALUES (@slug, @title, @icon, @summary, @problem, @audience, @deliverable, @steps, @active, @sort)
     `);
-    const tx = db.transaction(() => {
+    {
       for (const s of seedServices) {
         insertService.run({
           slug: s.slug,
@@ -344,12 +367,11 @@ function seedIfEmpty(db: Database.Database) {
           sort: s.sort,
         });
       }
-    });
-    tx();
+    }
   }
 }
 
-function migrateSettingsDefaults(db: Database.Database) {
+function migrateSettingsDefaults(db: Db) {
   const row = db.prepare("SELECT value FROM settings WHERE key = 'site'").get() as
     | { value: string }
     | undefined;
@@ -379,16 +401,16 @@ function migrateSettingsDefaults(db: Database.Database) {
   }
 }
 
-function migrateMessagesTable(db: Database.Database) {
+function migrateMessagesTable(db: Db) {
   const cols = new Set(
     (db.prepare("PRAGMA table_info(messages)").all() as { name: string }[]).map((c) => c.name),
   );
   if (!cols.has("phone")) {
-    db.exec("ALTER TABLE messages ADD COLUMN phone TEXT NOT NULL DEFAULT ''");
+    db.prepare("ALTER TABLE messages ADD COLUMN phone TEXT NOT NULL DEFAULT ''").run();
   }
 }
 
-function migrateSkillsTable(db: Database.Database) {
+function migrateSkillsTable(db: InstanceType<typeof Database>) {
   const cols = new Set(
     (db.prepare("PRAGMA table_info(skills)").all() as { name: string }[]).map((c) => c.name),
   );
@@ -400,16 +422,32 @@ function migrateSkillsTable(db: Database.Database) {
     ["art", "TEXT NOT NULL DEFAULT 'auto'"],
   ];
   for (const [name, def] of added) {
-    if (!cols.has(name)) db.exec(`ALTER TABLE skills ADD COLUMN ${name} ${def}`);
+    if (!cols.has(name)) db.prepare(`ALTER TABLE skills ADD COLUMN ${name} ${def}`).run();
   }
 }
 
-export function getDb(): Database.Database {
+function migrateOrderFilesTable(db: InstanceType<typeof Database>) {
+  const cols = new Set(
+    (db.prepare("PRAGMA table_info(order_files)").all() as { name: string }[]).map((c) => c.name),
+  );
+  if (!cols.has("data")) db.prepare("ALTER TABLE order_files ADD COLUMN data BLOB").run();
+}
+
+export function getDb(): InstanceType<typeof Database> {
   if (globalThis.__shsDb) return globalThis.__shsDb;
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
   if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-  const db = new Database(DB_PATH);
+  const syncUrl = process.env.TURSO_DATABASE_URL;
+  const authToken = process.env.TURSO_AUTH_TOKEN;
+  // Remote mode: every query goes to the Turso cloud database, so orders,
+  // messages and uploads survive restarts on ephemeral hosting.
+  const db = withPositionalParams(
+    syncUrl && authToken
+      ? new Database(syncUrl, { authToken } as { syncUrl?: string; authToken: string })
+      : new Database(DB_PATH),
+  );
   createSchema(db);
+  migrateOrderFilesTable(db);
   seedIfEmpty(db);
   globalThis.__shsDb = db;
   return db;
@@ -954,7 +992,7 @@ export function createOrder(
   const db = getDb();
   const id = makeOrderId();
   const now = new Date().toISOString();
-  const tx = db.transaction(() => {
+  {
     db.prepare(
       `INSERT INTO orders (id, data, status, notes, contact_name, contact_email, contact_phone, created_at, updated_at)
        VALUES (?, ?, 'new', '', ?, ?, ?, ?, ?)`,
@@ -971,8 +1009,7 @@ export function createOrder(
       "UPDATE order_files SET order_id = ? WHERE id = ? AND order_id IS NULL",
     );
     for (const fileId of fileIds) bind.run(id, fileId);
-  });
-  tx();
+  }
   return getOrder(id)!;
 }
 
@@ -1010,12 +1047,9 @@ export function updateOrder(
 export function deleteOrder(id: string): boolean {
   const db = getDb();
   const files = listOrderFiles(id);
-  const tx = db.transaction(() => {
-    db.prepare("DELETE FROM order_files WHERE order_id = ?").run(id);
-    db.prepare("DELETE FROM order_prompts WHERE order_id = ?").run(id);
-    return db.prepare("DELETE FROM orders WHERE id = ?").run(id).changes > 0;
-  });
-  const deleted = tx();
+  db.prepare("DELETE FROM order_files WHERE order_id = ?").run(id);
+  db.prepare("DELETE FROM order_prompts WHERE order_id = ?").run(id);
+  const deleted = db.prepare("DELETE FROM orders WHERE id = ?").run(id).changes > 0;
   for (const f of files) {
     const p = path.join(UPLOAD_DIR, f.storedName);
     if (fs.existsSync(p)) fs.unlinkSync(p);
@@ -1064,15 +1098,24 @@ export function createUploadFile(record: {
   storedName: string;
   mime: string;
   size: number;
+  data?: Buffer;
 }): OrderFileRecord {
   const now = new Date().toISOString();
   getDb()
     .prepare(
-      `INSERT INTO order_files (id, order_id, original_name, stored_name, mime, size, created_at)
-       VALUES (?, NULL, ?, ?, ?, ?, ?)`,
+      `INSERT INTO order_files (id, order_id, original_name, stored_name, mime, size, data, created_at)
+       VALUES (?, NULL, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(record.id, record.originalName, record.storedName, record.mime, record.size, now);
-  return { ...record, orderId: null, createdAt: now };
+    .run(record.id, record.originalName, record.storedName, record.mime, record.size, record.data ?? null, now);
+  return {
+    id: record.id,
+    originalName: record.originalName,
+    storedName: record.storedName,
+    mime: record.mime,
+    size: record.size,
+    orderId: null,
+    createdAt: now,
+  };
 }
 
 export function createUploadFiles(
@@ -1082,21 +1125,27 @@ export function createUploadFiles(
     storedName: string;
     mime: string;
     size: number;
+    data?: Buffer;
   }[],
 ): OrderFileRecord[] {
   const db = getDb();
   const now = new Date().toISOString();
   const insert = db.prepare(
-    `INSERT INTO order_files (id, order_id, original_name, stored_name, mime, size, created_at)
-     VALUES (?, NULL, ?, ?, ?, ?, ?)`,
+    `INSERT INTO order_files (id, order_id, original_name, stored_name, mime, size, data, created_at)
+     VALUES (?, NULL, ?, ?, ?, ?, ?, ?)`,
   );
-  const tx = db.transaction(() => {
-    for (const r of records) {
-      insert.run(r.id, r.originalName, r.storedName, r.mime, r.size, now);
-    }
-  });
-  tx();
-  return records.map((r) => ({ ...r, orderId: null, createdAt: now }));
+  for (const r of records) {
+    insert.run(r.id, r.originalName, r.storedName, r.mime, r.size, r.data ?? null, now);
+  }
+  return records.map((r) => ({
+    id: r.id,
+    originalName: r.originalName,
+    storedName: r.storedName,
+    mime: r.mime,
+    size: r.size,
+    orderId: null,
+    createdAt: now,
+  }));
 }
 
 export function getFileById(id: string): OrderFileRecord | null {
@@ -1104,6 +1153,16 @@ export function getFileById(id: string): OrderFileRecord | null {
     | FileRow
     | undefined;
   return row ? rowToFile(row) : null;
+}
+
+export function getFileData(id: string): Buffer | null {
+  const row = getDb().prepare("SELECT data, stored_name FROM order_files WHERE id = ?").get(id) as
+    | { data: ArrayBuffer | Uint8Array | null; stored_name: string }
+    | undefined;
+  if (!row) return null;
+  if (row.data) return Buffer.from(row.data as ArrayBuffer);
+  const p = path.join(UPLOAD_DIR, row.stored_name);
+  return fs.existsSync(p) ? fs.readFileSync(p) : null;
 }
 
 export function listOrderFiles(orderId: string): OrderFileRecord[] {

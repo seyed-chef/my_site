@@ -1,12 +1,6 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
-import {
-  cleanupOrphanUploads,
-  createUploadFiles,
-  UPLOAD_DIR,
-} from "@/lib/db";
+import { cleanupOrphanUploads, createUploadFiles } from "@/lib/db";
 import { jsonError } from "@/lib/api";
 import { clientKey, cleanupRateLimits, rateLimit, sameOrigin } from "@/lib/rate-limit";
 
@@ -36,7 +30,7 @@ const ALLOWED: Record<string, string[]> = {
 
 /* Real file content must match the extension. The browser-declared MIME type
  * alone is easy to fake, so every accepted file type is checked by its
- * signature (magic bytes) before anything is written to disk. */
+ * signature (magic bytes) before anything is stored. */
 function matchesSignature(buf: Buffer, ext: string): boolean {
   const starts = (...bytes: number[]) => bytes.every((b, i) => buf[i] === b);
   const ascii = (start: number, text: string) =>
@@ -108,7 +102,7 @@ export async function POST(request: Request) {
     storedName: string;
     mime: string;
     size: number;
-    buffer: Buffer;
+    data: Buffer;
   }[] = [];
 
   for (const file of entries) {
@@ -123,8 +117,8 @@ export async function POST(request: Request) {
       return jsonError(`حجم فایل «${originalName}» بیشتر از ۸ مگابایت است`, 413);
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    if (!matchesSignature(buffer, ext)) {
+    const data = Buffer.from(await file.arrayBuffer());
+    if (!matchesSignature(data, ext)) {
       return jsonError(
         `محتوای فایل «${originalName}» با پسوند آن نمی‌خواند. فایل سالم را دوباره انتخاب کنید.`,
         415,
@@ -138,29 +132,13 @@ export async function POST(request: Request) {
       storedName: `${id}.${ext}`,
       mime: file.type,
       size: file.size,
-      buffer,
+      data,
     });
   }
 
   cleanupOrphanUploads();
-  if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-
-  const written: string[] = [];
   try {
-    for (const item of prepared) {
-      const target = path.join(UPLOAD_DIR, item.storedName);
-      fs.writeFileSync(target, item.buffer);
-      written.push(target);
-    }
-    const records = createUploadFiles(
-      prepared.map(({ id, originalName, storedName, mime, size }) => ({
-        id,
-        originalName,
-        storedName,
-        mime,
-        size,
-      })),
-    );
+    const records = createUploadFiles(prepared);
     return NextResponse.json(
       {
         ok: true,
@@ -175,13 +153,6 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     console.error("upload failed", error);
-    for (const p of written) {
-      try {
-        if (fs.existsSync(p)) fs.unlinkSync(p);
-      } catch {
-        /* ignore */
-      }
-    }
     return jsonError("ذخیره فایل انجام نشد. لطفاً دوباره تلاش کنید.", 500);
   }
 }
