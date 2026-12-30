@@ -231,14 +231,15 @@
 .eyebrow-host {
   border-color: rgba(156, 194, 255, 0.22);
   background: linear-gradient(180deg, rgba(95, 151, 255, 0.14), rgba(95, 151, 255, 0.03));
-}
-
-.eyebrow-host {
   color: var(--color-accent-bright);
 }
 
 .eyebrow .mono-index {
   color: var(--color-accent);
+}
+
+.eyebrow .ticks-short {
+  width: 44px;
 }
 
 /* ------------------------------------------------------------------ */
@@ -458,10 +459,7 @@
 /* Surfaces                                                            */
 /* ------------------------------------------------------------------ */
 
-.hairline {
-  border: 1px solid rgba(238, 242, 247, 0.12);
-}
-
+.hairline,
 .hairline-dark {
   border: 1px solid rgba(238, 242, 247, 0.12);
 }
@@ -1627,10 +1625,6 @@
 /* Visual polish layer                                                 */
 /* ------------------------------------------------------------------ */
 
-.eyebrow .ticks-short {
-  width: 44px;
-}
-
 /* Soft colour field behind dark sections */
 .blob {
   position: absolute;
@@ -1641,9 +1635,24 @@
 
 .text-shine {
   background: linear-gradient(118deg, #fdfcf8 0%, #f1eee6 42%, #c9dcff 78%, #f3c3a4 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--color-paper-50);
+}
+
+/* Use clipped text only where it is supported; forced colours keep plain text. */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .text-shine {
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+@media (forced-colors: active) {
+  .text-shine {
+    background: none;
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+  }
 }
 
 /* Floating card lift with a warm-cool ring on hover */
@@ -1703,16 +1712,6 @@
   background:
     radial-gradient(120% 90% at 100% 0%, rgba(95, 151, 255, 0.1), transparent 55%),
     linear-gradient(180deg, rgba(16, 31, 28, 0.9), rgba(7, 17, 15, 0.9));
-  transition:
-    transform 260ms var(--ease),
-    border-color 260ms var(--ease),
-    box-shadow 260ms var(--ease);
-}
-
-.step-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(238, 242, 247, 0.24);
-  box-shadow: 0 28px 54px -34px rgba(0, 0, 0, 0.9);
 }
 
 .step-number {
@@ -1750,7 +1749,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .card-hover:hover,
-  .step-card:hover,
   .group:hover .zoom-media img {
     transform: none;
   }

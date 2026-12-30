@@ -88,6 +88,14 @@
   - `public/og.png`: تصویر اشتراک‌گذاری با ظاهر تازه بازسازی شد.
 - **بازگشت:** `git revert <CHG-16>`.
 
+### CHG-17 — مرور و ساده‌سازی جلوه بصری
+- **هدف:** کم‌کردن کلاس‌ها و قاعده‌های تکراری لایه ظاهری و سالم‌ماندن دسترس‌پذیری، بدون تغییر در چیدمان دست‌ها.
+- **اقلام:**
+  - `app/globals.css`: ادغام دو بلوک تکراری `.eyebrow-host`، یکی‌کردن قاعده‌های یکسان `.hairline`/`.hairline-dark`، جابه‌جایی عرض `.eyebrow .ticks-short` کنار بقیه قاعده‌های eyebrow، حذف هاور تکراری `.step-card` (به‌جای آن `card-hover`)، و جایگزین‌کردن رنگ متن‌شده با `CanvasText` در حالت مجبور‌کردن رنگ‌ها و متن ساده وقتی `background-clip: text` پشتیبانی نشود.
+  - `app/(site)/page.tsx`، `PageHero.tsx`، `SectionHead.tsx`، `projects/[slug]/page.tsx`: حذف کلاس‌های رنگ بی‌اثر (`!text-night-muted`، `text-accent-bright` و `text-clay-bright` روی شماره eyebrow) و `!opacity-60`؛ کارت مرحله با `card-hover`؛ لایه هاله در قاب استودیو با `isolate` و `-z-10` پشت محتوا می‌ماند.
+  - `components/site/ProjectCard.tsx`: حذف پوشش تکراری دور `ProjectVisual` (خودش گوشه گرد و برش دارد).
+- **بازگشت:** `git revert <CHG-17>`.
+
 ### CHG-15 — مسیر درخواست سریع و ادامه رفع باگ‌های گزارش
 - **هدف:** برداشتن گام‌های باقی‌مانده قابل اصلاح در کد از گزارش بررسی سایت.
 - **اقلام:**

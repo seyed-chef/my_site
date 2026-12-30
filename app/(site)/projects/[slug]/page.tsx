@@ -66,7 +66,7 @@ export default async function ProjectDetailPage({ params }: Ctx) {
                 <span className="tag tag-dark">{project.status}</span>
               </div>
               <h1 className="display display-xl mt-4 text-paper-50">{project.title}</h1>
-              <p className="lead !text-night-muted mt-5 max-w-[560px]">{project.summary}</p>
+              <p className="lead mt-5 max-w-[560px]">{project.summary}</p>
 
               <dl className="mt-7 grid gap-4 border-t border-[rgba(238,242,247,0.12)] pt-6 text-[13px] sm:grid-cols-3">
                 <div>

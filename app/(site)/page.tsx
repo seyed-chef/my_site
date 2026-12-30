@@ -58,7 +58,7 @@ export default function HomePage() {
               <span>{settings.heroEyebrow}</span>
             </div>
             <h1 className="display display-xl text-shine mt-6">{settings.heroTitle}</h1>
-            <p className="lead !text-night-muted mt-5 max-w-[560px]">{settings.heroLead}</p>
+            <p className="lead mt-5 max-w-[560px]">{settings.heroLead}</p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/start" className="btn btn-light">
@@ -204,7 +204,7 @@ export default function HomePage() {
           <ol className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {settings.processSteps.slice(0, 4).map((step, i) => (
               <Reveal as="li" key={`${step.title}-${i}`} delay={i * 40} className="h-full">
-                <div className="step-card">
+                <div className="step-card card-hover">
                   <span className="step-number">{toFaDigits(String(i + 1).padStart(2, "0"))}</span>
                   <h3 className="mt-4 text-[15.5px] font-semibold text-body">{step.title}</h3>
                   <p className="mt-2 text-[13px] leading-[1.9] text-muted">{step.description}</p>
@@ -239,8 +239,8 @@ export default function HomePage() {
             </Reveal>
 
             <Reveal delay={80}>
-              <div className="relative rounded-[20px] border border-[rgba(238,242,247,0.14)] bg-ink-800 p-2 shadow-[0_40px_90px_-44px_rgba(0,0,0,0.9)]">
-                <span className="blob -bottom-16 end-[12%] -z-0 h-[220px] w-[220px] bg-accent/25" aria-hidden="true" />
+              <div className="relative isolate rounded-[20px] border border-[rgba(238,242,247,0.14)] bg-ink-800 p-2 shadow-[0_40px_90px_-44px_rgba(0,0,0,0.9)]">
+                <span className="blob -bottom-16 end-[12%] -z-10 h-[220px] w-[220px] bg-accent/25" aria-hidden="true" />
                 <div className="flex items-center gap-2 px-2 py-2">
                   <span className="flex gap-1.5" aria-hidden="true">
                     <span className="h-2.5 w-2.5 rounded-full bg-ink-500" />
@@ -282,7 +282,7 @@ export default function HomePage() {
               <div className="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
                 <div>
                   <p className="eyebrow eyebrow-host">
-                    <span className="mono-index text-clay-bright">۰۵</span>
+                    <span className="mono-index">۰۵</span>
                     <span className="ticks-short" aria-hidden="true" />
                     <span>شروع همکاری</span>
                   </p>

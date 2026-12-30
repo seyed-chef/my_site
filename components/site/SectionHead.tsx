@@ -23,14 +23,14 @@ export default function SectionHead({
     >
       <div className={`eyebrow ${onDark ? "eyebrow-host" : ""}`}>
         {index ? <span className="mono-index">{index}</span> : null}
-        <span className={onDark ? "ticks-short !opacity-60" : "ticks-short"} aria-hidden="true" />
+        <span className="ticks-short" aria-hidden="true" />
         <span>{label}</span>
       </div>
       <h2 className={`display display-lg max-w-[780px] ${onDark ? "text-night" : "text-body"}`}>
         {title}
       </h2>
       {lead ? (
-        <p className={`lead max-w-[660px] ${onDark ? "!text-night-muted" : ""}`}>{lead}</p>
+        <p className="lead max-w-[660px]">{lead}</p>
       ) : null}
     </div>
   );

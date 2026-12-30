@@ -19,9 +19,7 @@ export default function ProjectCard({ project }: { project: Project }) {
         href={`/projects/${project.slug}`}
         className="card-hover flex h-full flex-col overflow-hidden rounded-[18px] border border-[rgba(238,242,247,0.1)] bg-[linear-gradient(180deg,rgba(20,38,34,0.85),rgba(12,25,23,0.95))] p-3 sm:p-4"
       >
-        <div className="relative overflow-hidden rounded-[14px]">
-          <ProjectVisual variant={project.visual} alt={`پیش‌نمایش ${project.title}`} />
-        </div>
+        <ProjectVisual variant={project.visual} alt={`پیش‌نمایش ${project.title}`} />
 
         <div className="flex flex-1 flex-col items-start px-1 pb-1 pt-5 sm:px-2">
           <div className="flex w-full items-center justify-between gap-3">

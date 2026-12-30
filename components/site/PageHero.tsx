@@ -31,12 +31,12 @@ export default function PageHero({ index, label, title, lead, backHref, backLabe
           </Link>
         ) : null}
         <div className="eyebrow eyebrow-host">
-          <span className="mono-index text-accent-bright">{index}</span>
+          <span className="mono-index">{index}</span>
           <span className="ticks-short" aria-hidden="true" />
           <span>{label}</span>
         </div>
         <h1 className="display display-xl text-shine mt-6 max-w-[880px]">{title}</h1>
-        {lead ? <p className="lead !text-night-muted mt-5 max-w-[640px]">{lead}</p> : null}
+        {lead ? <p className="lead mt-5 max-w-[640px]">{lead}</p> : null}
         {children ? <div className="mt-8">{children}</div> : null}
       </div>
       <div className="hairline-glow relative" aria-hidden="true" />
