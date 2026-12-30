@@ -157,7 +157,7 @@ export const seedProjects: SeedProject[] = [
           "این وب‌سایت اکنون روی محیط محلی اجرا می‌شود و همه قابلیت‌های اصلی آن کار می‌کنند. متن‌ها، مهارت‌ها و خدمات از پنل مدیریت قابل ویرایش‌اند تا اطلاعات تأییدشده جای پیش‌نویس‌ها را بگیرد.",
       },
     ],
-    liveUrl: "",
+    liveUrl: "https://seyedhossein-site.onrender.com",
     repoUrl: "",
     visual: "portfolio",
     sort: 1,

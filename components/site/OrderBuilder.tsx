@@ -203,6 +203,7 @@ export default function OrderBuilder({ budgets, timelines, initial }: Props) {
   const [submitError, setSubmitError] = useState("");
   const [result, setResult] = useState<{ id: string; createdAt: string } | null>(null);
   const [restored, setRestored] = useState(false);
+  const [staleDraft, setStaleDraft] = useState(false);
   const [customPage, setCustomPage] = useState("");
   const [customFeature, setCustomFeature] = useState("");
   const hydrated = useRef(false);
@@ -214,7 +215,13 @@ export default function OrderBuilder({ budgets, timelines, initial }: Props) {
    */
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    let draft: { data?: OrderData; step?: number; maxStep?: number; files?: UploadedFile[] } | null = null;
+    let draft: {
+      data?: OrderData;
+      step?: number;
+      maxStep?: number;
+      files?: UploadedFile[];
+      savedAt?: number;
+    } | null = null;
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
       if (raw) draft = JSON.parse(raw);
@@ -249,6 +256,10 @@ export default function OrderBuilder({ budgets, timelines, initial }: Props) {
       setStep(savedStep);
       setMaxStep(Math.min(Math.max(savedStep, draft.maxStep ?? savedStep), steps.length - 1));
       if (Array.isArray(draft.files)) setFiles(draft.files);
+      /* Draft files are deleted from the server after 7 days. Tell the customer
+       * when a restored draft is that old instead of failing later. */
+      const savedAt = typeof draft.savedAt === "number" ? draft.savedAt : 0;
+      setStaleDraft(savedAt > 0 && Date.now() - savedAt > 7 * 24 * 60 * 60 * 1000);
       setRestored(true);
     }
 
@@ -437,6 +448,7 @@ export default function OrderBuilder({ budgets, timelines, initial }: Props) {
     setErrors({});
     setResult(null);
     setRestored(false);
+    setStaleDraft(false);
     setSubmitError("");
     try {
       localStorage.removeItem(DRAFT_KEY);
@@ -493,10 +505,24 @@ export default function OrderBuilder({ budgets, timelines, initial }: Props) {
   return (
     <div ref={topRef} className="mx-auto max-w-[960px]">
       {restored ? (
-        <div className="mb-4 flex flex-col items-start justify-between gap-3 rounded-[10px] border border-accent/25 bg-accent-soft px-4 py-3 text-[13px] sm:flex-row sm:items-center">
-          <span className="flex items-center gap-2 text-body">
-            <RotateCcw size={15} strokeWidth={1.5} className="text-accent" />
-            پیش‌نویس قبلی شما بازیابی شد. می‌توانید از همان‌جا ادامه دهید.
+        <div
+          className={`mb-4 flex flex-col items-start justify-between gap-3 rounded-[10px] border px-4 py-3 text-[13px] sm:flex-row sm:items-center ${
+            staleDraft
+              ? "border-warn/35 bg-warn/5"
+              : "border-accent/25 bg-accent-soft"
+          }`}
+        >
+          <span className="flex items-start gap-2 text-body">
+            <RotateCcw size={15} strokeWidth={1.5} className="mt-1 flex-none text-accent" />
+            {staleDraft ? (
+              <span>
+                پیش‌نویس قبلی شما بازیابی شد، اما بیش از ۷ روز از ذخیره آن گذشته است. اگر در مرحله
+                «محتوا» فایل پیوست کرده بودید، لطفاً دوباره بارگذاری کنید؛ فایل‌های قدیمی ممکن است
+                پاک شده باشند.
+              </span>
+            ) : (
+              <span>پیش‌نویس قبلی شما بازیابی شد. می‌توانید از همان‌جا ادامه دهید.</span>
+            )}
           </span>
           <button type="button" onClick={startOver} className="text-[12.5px] font-medium text-accent hover:underline">
             شروع از نو

@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { getDb } from "./db";
 
 export const ADMIN_COOKIE = "shs_admin_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
@@ -91,30 +92,37 @@ export async function isAdminRequest(): Promise<boolean> {
   return verifySessionToken(store.get(ADMIN_COOKIE)?.value);
 }
 
-/* Simple in-memory login throttle */
-const attempts = new Map<string, { count: number; resetAt: number }>();
+/* Login throttle stored in the database (table rate_limits), so failed
+ * attempts survive restarts and are shared by every server instance. */
+const LOGIN_FAIL_LIMIT = 8;
+const LOGIN_FAIL_WINDOW_MS = 10 * 60 * 1000;
+const loginFailKey = (key: string) => `login-fail:${key}`;
 
 export function checkLoginThrottle(key: string): boolean {
-  const now = Date.now();
-  const entry = attempts.get(key);
-  if (!entry) return true;
-  if (entry.resetAt < now) {
-    attempts.delete(key);
-    return true;
-  }
-  return entry.count < 8;
+  const row = getDb()
+    .prepare("SELECT count, reset_at FROM rate_limits WHERE key = ?")
+    .get(loginFailKey(key)) as { count: number; reset_at: number } | undefined;
+  if (!row || row.reset_at < Date.now()) return true;
+  return row.count < LOGIN_FAIL_LIMIT;
 }
 
 export function recordFailedLogin(key: string) {
+  const db = getDb();
+  const k = loginFailKey(key);
   const now = Date.now();
-  const entry = attempts.get(key);
-  if (!entry || entry.resetAt < now) {
-    attempts.set(key, { count: 1, resetAt: now + 10 * 60 * 1000 });
+  const row = db.prepare("SELECT reset_at FROM rate_limits WHERE key = ?").get(k) as
+    | { reset_at: number }
+    | undefined;
+  if (!row || row.reset_at < now) {
+    db.prepare(
+      `INSERT INTO rate_limits (key, count, reset_at) VALUES (?, 1, ?)
+       ON CONFLICT(key) DO UPDATE SET count = 1, reset_at = excluded.reset_at`,
+    ).run(k, now + LOGIN_FAIL_WINDOW_MS);
   } else {
-    entry.count += 1;
+    db.prepare("UPDATE rate_limits SET count = count + 1 WHERE key = ?").run(k);
   }
 }
 
 export function clearFailedLogins(key: string) {
-  attempts.delete(key);
+  getDb().prepare("DELETE FROM rate_limits WHERE key = ?").run(loginFailKey(key));
 }

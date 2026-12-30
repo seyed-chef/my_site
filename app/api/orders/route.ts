@@ -21,6 +21,13 @@ export async function POST(request: Request) {
   }
 
   const raw = await readJson(request);
+  /* Honeypot: the hidden "website" field is never filled by real visitors. */
+  if (raw && typeof raw === "object" && "website" in raw) {
+    const trap = (raw as { website?: unknown }).website;
+    if (typeof trap === "string" && trap.trim() !== "") {
+      return jsonError("درخواست نامعتبر است", 400);
+    }
+  }
   const parsed = orderSubmissionSchema.safeParse(raw);
   if (!parsed.success) return jsonError(firstIssue(parsed.error), 422);
 

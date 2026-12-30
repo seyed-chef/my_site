@@ -154,6 +154,7 @@ function createSchema(db: Database.Database) {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       email TEXT NOT NULL,
+      phone TEXT NOT NULL DEFAULT '',
       subject TEXT NOT NULL DEFAULT '',
       body TEXT NOT NULL,
       read INTEGER NOT NULL DEFAULT 0,
@@ -227,6 +228,7 @@ function seedIfEmpty(db: Database.Database) {
   }
 
   migrateSkillsTable(db);
+  migrateMessagesTable(db);
   migrateSettingsDefaults(db);
 
   const skillCount = db.prepare("SELECT COUNT(*) AS c FROM skills").get() as { c: number };
@@ -374,6 +376,15 @@ function migrateSettingsDefaults(db: Database.Database) {
 
   if (changed) {
     db.prepare("UPDATE settings SET value = ? WHERE key = 'site'").run(JSON.stringify(stored));
+  }
+}
+
+function migrateMessagesTable(db: Database.Database) {
+  const cols = new Set(
+    (db.prepare("PRAGMA table_info(messages)").all() as { name: string }[]).map((c) => c.name),
+  );
+  if (!cols.has("phone")) {
+    db.exec("ALTER TABLE messages ADD COLUMN phone TEXT NOT NULL DEFAULT ''");
   }
 }
 
@@ -1183,12 +1194,22 @@ export function getPromptVersion(id: number): OrderPromptRecord | null {
 export function createMessage(input: {
   name: string;
   email: string;
+  phone?: string;
   subject: string;
   body: string;
 }): number {
   const result = getDb()
-    .prepare("INSERT INTO messages (name, email, subject, body, read, created_at) VALUES (?, ?, ?, ?, 0, ?)")
-    .run(input.name, input.email, input.subject, input.body, new Date().toISOString());
+    .prepare(
+      "INSERT INTO messages (name, email, phone, subject, body, read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)",
+    )
+    .run(
+      input.name,
+      input.email,
+      input.phone ?? "",
+      input.subject,
+      input.body,
+      new Date().toISOString(),
+    );
   return Number(result.lastInsertRowid);
 }
 
@@ -1200,6 +1221,7 @@ export function listMessages(): MessageRecord[] {
     id: Number(row.id),
     name: String(row.name),
     email: String(row.email),
+    phone: String(row.phone ?? ""),
     subject: String(row.subject),
     body: String(row.body),
     read: Boolean(row.read),

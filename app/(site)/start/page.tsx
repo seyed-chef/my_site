@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import OrderBuilder from "@/components/site/OrderBuilder";
 import PageHero from "@/components/site/PageHero";
+import QuickRequestForm from "@/components/site/QuickRequestForm";
 import { getSettings } from "@/lib/db";
 import {
   CUSTOM_PALETTE_ID,
@@ -93,6 +94,17 @@ export default async function StartPage({ searchParams }: { searchParams: SP }) 
               دهید.
             </div>
           ) : null}
+
+          <div className="mx-auto mb-8 flex max-w-[960px] flex-col gap-6">
+            <QuickRequestForm />
+            <div className="flex items-center gap-4">
+              <span className="h-px flex-1 bg-[rgba(238,242,247,0.12)]" aria-hidden="true" />
+              <span className="text-center text-[12.5px] text-muted">
+                یا سفارش کامل پروژه را مرحله‌به‌مرحله پر کنید
+              </span>
+              <span className="h-px flex-1 bg-[rgba(238,242,247,0.12)]" aria-hidden="true" />
+            </div>
+          </div>
 
           <OrderBuilder
             budgets={settings.budgets}

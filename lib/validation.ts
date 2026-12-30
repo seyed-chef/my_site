@@ -133,12 +133,40 @@ export const orderUpdateSchema = z.object({
   notes: z.string().max(5000).optional(),
 });
 
-export const messageSchema = z.object({
-  name: z.string().trim().min(2, "نام را وارد کنید").max(100),
-  email: z.string().trim().email("ایمیل معتبر وارد کنید").max(200),
-  subject: z.string().trim().max(200),
-  body: z.string().trim().min(10, "متن پیام حداقل ۱۰ کاراکتر باشد").max(4000),
-});
+/* Contact form and the short "quick request" both post here. A valid email or
+ * a valid phone number is enough to reply, so Instagram customers without a
+ * work email can still send a request. */
+export const messageSchema = z
+  .object({
+    name: z.string().trim().min(2, "نام را وارد کنید").max(100),
+    email: z
+      .string()
+      .trim()
+      .max(200)
+      .refine((v) => v === "" || emailPattern.test(v), "ایمیل معتبر وارد کنید"),
+    phone: z.preprocess(
+      (v) => (typeof v === "string" ? toEnDigits(v) : ""),
+      z
+        .string()
+        .trim()
+        .max(30)
+        .regex(/^[0-9+\-()\s]*$/, "شماره تماس معتبر وارد کنید"),
+    ),
+    subject: z.string().trim().max(200).default(""),
+    body: z.string().trim().min(10, "متن پیام حداقل ۱۰ کاراکتر باشد").max(4000),
+    /* Honeypot: hidden field real visitors never fill. */
+    website: z.string().max(200).optional(),
+  })
+  .superRefine((msg, ctx) => {
+    const hasPhone = msg.phone.replace(/\s/g, "").length >= 6;
+    if (!msg.email && !hasPhone) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["phone"],
+        message: "شماره تماس یا ایمیل را وارد کنید",
+      });
+    }
+  });
 
 export const projectInputSchema = z.object({
   slug: z

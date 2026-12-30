@@ -33,9 +33,9 @@ export default function MessagesAdmin({ messages }: { messages: MessageRecord[] 
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="display display-md">پیام‌های فرم تماس</h1>
+        <h1 className="display display-md">پیام‌ها و درخواست‌های سریع</h1>
         <p className="mt-1 text-[13px] text-muted">
-          پیام‌های دریافت‌شده از صفحه تماس. پاسخ‌گویی از طریق ایمیل مشتری انجام می‌شود.
+          پیام‌های صفحه تماس و درخواست‌های سریع صفحه شروع پروژه (اسم، شماره تماس و توضیح کوتاه).
         </p>
       </div>
 
@@ -66,11 +66,18 @@ export default function MessagesAdmin({ messages }: { messages: MessageRecord[] 
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-1 text-[12.5px] text-muted" dir="ltr">
-                      <a href={`mailto:${m.email}`} className="hover:text-accent">
-                        {m.email}
-                      </a>
-                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
+                      {m.email ? (
+                        <a href={`mailto:${m.email}`} className="hover:text-accent" dir="ltr">
+                          {m.email}
+                        </a>
+                      ) : null}
+                      {m.phone ? (
+                        <a href={`tel:${m.phone}`} className="hover:text-accent" dir="ltr">
+                          {m.phone}
+                        </a>
+                      ) : null}
+                    </div>
                     {m.subject ? (
                       <p className="mt-1.5 text-[13px] font-medium">{m.subject}</p>
                     ) : null}
@@ -79,13 +86,23 @@ export default function MessagesAdmin({ messages }: { messages: MessageRecord[] 
                     <span className="me-2 text-[11.5px] text-muted">
                       {formatDateFa(m.createdAt)}
                     </span>
-                    <a
-                      href={`mailto:${m.email}?subject=${encodeURIComponent(`پاسخ: ${m.subject || "پیام شما"}`)}`}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[rgba(20,26,33,0.14)] px-2.5 text-[12px] hover:border-accent hover:text-accent"
-                    >
-                      <Mail size={13} strokeWidth={1.5} />
-                      پاسخ
-                    </a>
+                    {m.email ? (
+                      <a
+                        href={`mailto:${m.email}?subject=${encodeURIComponent(`پاسخ: ${m.subject || "پیام شما"}`)}`}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[rgba(20,26,33,0.14)] px-2.5 text-[12px] hover:border-accent hover:text-accent"
+                      >
+                        <Mail size={13} strokeWidth={1.5} />
+                        پاسخ
+                      </a>
+                    ) : m.phone ? (
+                      <a
+                        href={`tel:${m.phone}`}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[rgba(20,26,33,0.14)] px-2.5 text-[12px] hover:border-accent hover:text-accent"
+                      >
+                        <Mail size={13} strokeWidth={1.5} />
+                        تماس
+                      </a>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => toggleRead(m)}

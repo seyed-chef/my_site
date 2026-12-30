@@ -19,11 +19,20 @@ export async function POST(request: Request) {
   if (!rateLimit(`message:${clientKey(request)}`, 5, 10 * 60 * 1000)) {
     return jsonError("تعداد پیام‌ها زیاد است. کمی بعد دوباره تلاش کنید.", 429);
   }
-  const parsed = messageSchema.safeParse(await readJson(request));
+  const raw = await readJson(request);
+  if (raw && typeof raw === "object" && "website" in raw) {
+    const trap = (raw as { website?: unknown }).website;
+    if (typeof trap === "string" && trap.trim() !== "") {
+      return jsonError("درخواست نامعتبر است", 400);
+    }
+  }
+  const parsed = messageSchema.safeParse(raw);
   if (!parsed.success) return jsonError(firstIssue(parsed.error), 422);
   try {
-    const id = createMessage(parsed.data);
-    notifyAdmin("پیام جدید در سایت", `شماره پیام: ${id}`);
+    const { name, email, phone, subject, body } = parsed.data;
+    const id = createMessage({ name, email, phone, subject, body });
+    const quick = subject === "درخواست سریع";
+    notifyAdmin(quick ? "درخواست سریع جدید" : "پیام جدید در سایت", `شماره پیام: ${id}`);
     return NextResponse.json({ ok: true, id }, { status: 201 });
   } catch (error) {
     console.error("message create failed", error);

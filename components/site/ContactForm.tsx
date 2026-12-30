@@ -6,7 +6,7 @@ import { Check, Send } from "lucide-react";
 type Errors = Partial<Record<"name" | "email" | "body", string>>;
 
 export default function ContactForm() {
-  const [form, setForm] = useState({ name: "", email: "", subject: "", body: "" });
+  const [form, setForm] = useState({ name: "", email: "", subject: "", body: "", website: "" });
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -42,6 +42,7 @@ export default function ContactForm() {
           email: form.email.trim(),
           subject: form.subject.trim(),
           body: form.body.trim(),
+          website: form.website,
         }),
       });
       const json = await res.json();
@@ -49,7 +50,7 @@ export default function ContactForm() {
         setServerError(json.error || "ارسال پیام انجام نشد");
       } else {
         setSent(true);
-        setForm({ name: "", email: "", subject: "", body: "" });
+        setForm({ name: "", email: "", subject: "", body: "", website: "" });
       }
     } catch {
       setServerError("ارتباط با سرور برقرار نشد. دوباره تلاش کنید.");
@@ -138,6 +139,18 @@ export default function ContactForm() {
           />
           {errors.body ? <p className="field-error">{errors.body}</p> : null}
         </div>
+      </div>
+
+      {/* Honeypot field: hidden from people, bots fill it. */}
+      <div className="sr-only" aria-hidden="true">
+        <label htmlFor="m-website">وب‌سایت</label>
+        <input
+          id="m-website"
+          tabIndex={-1}
+          autoComplete="off"
+          value={form.website}
+          onChange={(e) => set("website", e.target.value)}
+        />
       </div>
 
       {serverError ? (
