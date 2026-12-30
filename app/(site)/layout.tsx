@@ -15,19 +15,22 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${settings.brandFa}`,
     },
     description: settings.seoDescription,
-    alternates: { canonical: "/" },
+    /* No site-wide canonical here: each page sets its own canonical URL. */
     openGraph: {
       type: "website",
       locale: "fa_IR",
       siteName: settings.brandFa,
       title: settings.seoTitle || settings.brandFa,
       description: settings.seoDescription,
-      url: base,
+      images: [
+        { url: "/og.png", width: 1200, height: 630, alt: settings.brandFa },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title: settings.seoTitle || settings.brandFa,
       description: settings.seoDescription,
+      images: ["/og.png"],
     },
     robots: { index: true, follow: true },
   };
@@ -72,7 +75,9 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <Footer settings={settings} services={services} />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
       />
     </div>
   );

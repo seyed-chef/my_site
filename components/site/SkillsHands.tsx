@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { ArrowLeft, CircleAlert, MousePointerClick, X } from "lucide-react";
+import { ArrowLeft, MousePointerClick, X } from "lucide-react";
 import FingertipArt, { artForSkill } from "./FingertipArt";
 import ServiceIcon from "./ServiceIcon";
 import type { Skill, SkillHand } from "@/lib/types";
@@ -240,12 +240,6 @@ export default function SkillsHands({ skills, categories, levels, projects, titl
             <span className="text-[11.5px] text-night-muted">— {level?.note}</span>
           </div>
 
-          {skill.needsConfirmation ? (
-            <p className="flex items-start gap-2 rounded-[8px] border border-clay-bright/40 bg-clay/15 px-3 py-2 text-[11.5px] leading-[1.8] text-paper-100">
-              <CircleAlert size={13} strokeWidth={1.6} className="mt-1 flex-none text-clay-bright" />
-              این مورد هنوز تأیید نشده است و به‌عنوان پیش‌نویس نمایش داده می‌شود.
-            </p>
-          ) : null}
         </div>
 
         <dl className="flex flex-col gap-3 text-[13px] leading-[1.95]">

@@ -10,15 +10,17 @@ import {
   palettes,
   styles,
 } from "@/lib/design-presets";
+import { pageMetadata } from "@/lib/seo";
 import type { CustomPaletteChoice } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "شروع پروژه",
   description:
     "سفارش‌ساز تعاملی پروژه: نوع پروژه، هدف، کسب‌وکار، سبک طراحی، صفحات، امکانات، محتوا، بودجه و اطلاعات تماس را در چند مرحله ساده ثبت کنید.",
-};
+  path: "/start",
+});
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 

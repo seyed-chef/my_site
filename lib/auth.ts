@@ -4,12 +4,15 @@ import { cookies } from "next/headers";
 export const ADMIN_COOKIE = "shs_admin_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 
+/* Without SESSION_SECRET the session key is random for this process only:
+ * no hardcoded fallback exists, so a leaked source can never sign a cookie.
+ * Sessions simply expire on restart until SESSION_SECRET is set. */
+let ephemeralSecret: string | null = null;
+
 function sessionSecret(): string {
-  return (
-    process.env.SESSION_SECRET ||
-    process.env.ADMIN_PASSWORD ||
-    "local-development-secret-change-me"
-  );
+  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
+  if (!ephemeralSecret) ephemeralSecret = crypto.randomBytes(32).toString("hex");
+  return ephemeralSecret;
 }
 
 function adminCredentials() {

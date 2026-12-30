@@ -5,14 +5,16 @@ import PageHero from "@/components/site/PageHero";
 import Reveal from "@/components/site/Reveal";
 import SectionHead from "@/components/site/SectionHead";
 import { getSettings, listExperiences, listPublicProjects } from "@/lib/db";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "درباره من",
   description:
     "درباره سید حسین شفائی؛ سازنده محصولات دیجیتال و توسعه‌دهنده وب. رویکرد کار، ارزش‌ها و تجربه‌های پروژه‌محور.",
-};
+  path: "/about",
+});
 
 export default function AboutPage() {
   const settings = getSettings();
@@ -146,11 +148,6 @@ export default function AboutPage() {
                       </div>
                       <p className="mt-3 text-[13px] font-medium text-body">{exp.field}</p>
                       <p className="mono-index mt-1 text-muted">{exp.period}</p>
-                      {exp.needsConfirmation ? (
-                        <p className="mt-2 inline-flex rounded-[5px] border border-warn/35 px-2 py-0.5 text-[11px] text-warn">
-                          نیازمند تأیید
-                        </p>
-                      ) : null}
                     </div>
 
                     <div>

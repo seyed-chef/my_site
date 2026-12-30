@@ -36,7 +36,7 @@ import {
   projectTypes,
 } from "@/lib/order-options";
 import type { BudgetOption, CustomPaletteChoice, OrderData } from "@/lib/types";
-import { formatBytes, formatDateFa, formatNumberFa, toFaDigits } from "@/lib/utils";
+import { formatBytes, formatDateFa, formatNumberFa, toEnDigits, toFaDigits } from "@/lib/utils";
 
 const DRAFT_KEY = "shs-order-draft-v1";
 const MAX_FILES = 5;
@@ -160,15 +160,27 @@ function validateStep(step: number, d: OrderData): Record<string, string> {
   }
   if (step === 10) {
     if (d.contact.name.trim().length < 2) e.name = "نام و نام خانوادگی را وارد کنید";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.contact.email.trim())) {
+    const wantsEmail = d.contact.preferred === "ایمیل";
+    const email = d.contact.email.trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      e.email = "ایمیل معتبر وارد کنید";
+    } else if (!email && wantsEmail) {
       e.email = "ایمیل معتبر وارد کنید";
     }
-    if (d.contact.phone.trim() && !/^[0-9+\-()\s]{6,30}$/.test(d.contact.phone.trim())) {
+    const phone = normalizePhone(d.contact.phone);
+    if (phone && !/^[0-9+\-()\s]{6,30}$/.test(phone)) {
+      e.phone = "شماره تماس معتبر وارد کنید";
+    } else if (!phone && !wantsEmail) {
       e.phone = "شماره تماس معتبر وارد کنید";
     }
     if (!d.contact.preferred) e.preferred = "روش ارتباط ترجیحی را انتخاب کنید";
   }
   return e;
+}
+
+/** Persian/Arabic digits typed by an Iranian keyboard become English digits. */
+function normalizePhone(value: string): string {
+  return toEnDigits(value).trim();
 }
 
 function validateAll(d: OrderData): Record<string, string> {
@@ -383,13 +395,23 @@ export default function OrderBuilder({ budgets, timelines, initial }: Props) {
     setSubmitting(true);
     setSubmitError("");
     try {
+      const payload: OrderData = {
+        ...data,
+        contact: { ...data.contact, phone: normalizePhone(data.contact.phone) },
+      };
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data, fileIds: files.map((f) => f.id) }),
+        body: JSON.stringify({ data: payload, fileIds: files.map((f) => f.id) }),
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {
+        /* Files from an old draft can expire on the server. Remove them from
+         * the list so the customer sees exactly what must be uploaded again. */
+        const missing: string[] = Array.isArray(json.missingFileIds) ? json.missingFileIds : [];
+        if (missing.length) {
+          setFiles((prev) => prev.filter((f) => !missing.includes(f.id)));
+        }
         setSubmitError(json.error || "ثبت سفارش انجام نشد");
       } else {
         setResult({ id: json.id, createdAt: json.createdAt });
@@ -1515,7 +1537,12 @@ export default function OrderBuilder({ budgets, timelines, initial }: Props) {
                 </div>
                 <div>
                   <label htmlFor="c-email" className="field-label">
-                    ایمیل <span className="text-danger">*</span>
+                    ایمیل{" "}
+                    {data.contact.preferred === "ایمیل" ? (
+                      <span className="text-danger">*</span>
+                    ) : (
+                      <span className="text-[11.5px] font-normal text-muted">(اختیاری)</span>
+                    )}
                   </label>
                   <input
                     id="c-email"
@@ -1531,7 +1558,12 @@ export default function OrderBuilder({ budgets, timelines, initial }: Props) {
                 </div>
                 <div>
                   <label htmlFor="c-phone" className="field-label">
-                    شماره تماس
+                    شماره تماس{" "}
+                    {data.contact.preferred && data.contact.preferred !== "ایمیل" ? (
+                      <span className="text-danger">*</span>
+                    ) : (
+                      <span className="text-[11.5px] font-normal text-muted">(اختیاری)</span>
+                    )}
                   </label>
                   <input
                     id="c-phone"
@@ -1539,7 +1571,7 @@ export default function OrderBuilder({ budgets, timelines, initial }: Props) {
                     dir="ltr"
                     className="input text-start"
                     value={data.contact.phone}
-                    onChange={(e) => setContact("phone", e.target.value)}
+                    onChange={(e) => setContact("phone", toEnDigits(e.target.value))}
                     autoComplete="tel"
                     placeholder="09xxxxxxxxx"
                     maxLength={30}

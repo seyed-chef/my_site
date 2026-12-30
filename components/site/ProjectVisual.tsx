@@ -11,9 +11,11 @@ const VISUALS: Record<string, { src: string; label: string }> = {
  */
 export default function ProjectVisual({
   variant,
+  alt,
   className = "",
 }: {
   variant: string;
+  alt?: string;
   className?: string;
 }) {
   const visual = VISUALS[variant] ?? VISUALS.portfolio;
@@ -41,7 +43,7 @@ export default function ProjectVisual({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={visual.src}
-        alt=""
+        alt={alt || `پیش‌نمایش ${visual.label}`}
         className="aspect-[16/10] w-full object-cover object-top"
         loading="lazy"
         decoding="async"

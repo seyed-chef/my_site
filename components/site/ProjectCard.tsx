@@ -20,15 +20,11 @@ export default function ProjectCard({ project }: { project: Project }) {
         className="flex h-full flex-col overflow-hidden rounded-[16px] border border-[rgba(238,242,247,0.1)] bg-ink-850 p-3 transition-[border-color,transform] duration-200 hover:border-[rgba(238,242,247,0.3)] sm:p-4"
         style={{ transitionTimingFunction: "var(--ease)" }}
       >
-        <ProjectVisual variant={project.visual} />
+        <ProjectVisual variant={project.visual} alt={`پیش‌نمایش ${project.title}`} />
 
         <div className="flex flex-1 flex-col items-start px-1 pb-1 pt-4 sm:px-2">
           <div className="flex w-full items-center justify-between gap-3">
-            {project.needsConfirmation ? (
-              <span className="tag !border-warn/35 !text-warn">نیازمند تأیید</span>
-            ) : (
-              <span className="tag">{project.status}</span>
-            )}
+            <span className="tag">{project.status}</span>
           </div>
 
           <h3 className="mt-3 display display-md text-body">{project.title}</h3>

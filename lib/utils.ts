@@ -8,6 +8,13 @@ export function toFaDigits(value: string | number): string {
   return String(value).replace(/\d/g, (d) => faDigits[Number(d)]);
 }
 
+/** Converts Persian (۰۹) and Arabic-Indic (٠٩) digits to plain English digits. */
+export function toEnDigits(value: string): string {
+  return value
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+}
+
 export function formatDateFa(iso: string, withTime = true): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";

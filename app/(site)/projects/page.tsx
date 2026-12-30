@@ -3,14 +3,16 @@ import PageHero from "@/components/site/PageHero";
 import ProjectCard from "@/components/site/ProjectCard";
 import Reveal from "@/components/site/Reveal";
 import { listPublicProjects } from "@/lib/db";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "نمونه‌کارها و پروژه‌ها",
   description:
     "نمونه‌کارهای سید حسین شفائی با Case Study کامل: هدف، مسئله، راه‌حل، معماری فنی و امکانات.",
-};
+  path: "/projects",
+});
 
 export default function ProjectsPage() {
   const projects = listPublicProjects();

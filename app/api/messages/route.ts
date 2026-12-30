@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createMessage, listMessages } from "@/lib/db";
 import { jsonError, readJson, requireAdminApi } from "@/lib/api";
-import { clientKey, rateLimit, sameOrigin } from "@/lib/rate-limit";
+import { clientKey, cleanupRateLimits, rateLimit, sameOrigin } from "@/lib/rate-limit";
+import { notifyAdmin } from "@/lib/notify";
 import { firstIssue, messageSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -14,6 +15,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return jsonError("درخواست نامعتبر است", 403);
+  cleanupRateLimits();
   if (!rateLimit(`message:${clientKey(request)}`, 5, 10 * 60 * 1000)) {
     return jsonError("تعداد پیام‌ها زیاد است. کمی بعد دوباره تلاش کنید.", 429);
   }
@@ -21,6 +23,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return jsonError(firstIssue(parsed.error), 422);
   try {
     const id = createMessage(parsed.data);
+    notifyAdmin("پیام جدید در سایت", `شماره پیام: ${id}`);
     return NextResponse.json({ ok: true, id }, { status: 201 });
   } catch (error) {
     console.error("message create failed", error);

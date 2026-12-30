@@ -15,24 +15,18 @@ import {
   listPublicSkills,
 } from "@/lib/db";
 import { skillCategories, skillLevels } from "@/lib/seed";
+import { pageMetadata } from "@/lib/seo";
 import { toFaDigits } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
-
 export async function generateMetadata() {
   const settings = getSettings();
-  return {
-    title: { absolute: settings.seoTitle || settings.brandFa },
+  return pageMetadata({
+    title: settings.seoTitle || settings.brandFa,
     description: settings.seoDescription,
-    alternates: { canonical: "/" },
-    openGraph: {
-      type: "website",
-      locale: "fa_IR",
-      siteName: settings.brandFa,
-      title: settings.seoTitle || settings.brandFa,
-      description: settings.seoDescription,
-    },
-  };
+    path: "/",
+    absoluteTitle: true,
+  });
 }
 
 /*

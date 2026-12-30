@@ -10,6 +10,7 @@ import {
   listPublicProjects,
 } from "@/lib/db";
 import { projectCategories } from "@/lib/seed";
+import { pageMetadata } from "@/lib/seo";
 import { categoryLabel } from "@/components/site/ProjectCard";
 import { toFaDigits } from "@/lib/utils";
 
@@ -21,15 +22,12 @@ export async function generateMetadata({ params }: Ctx): Promise<Metadata> {
   const { slug } = await params;
   const project = getProjectBySlug(slug);
   if (!project) return { title: "پروژه پیدا نشد" };
-  return {
+  return pageMetadata({
     title: `${project.title} — Case Study`,
-    description: project.summary,
-    openGraph: {
-      title: project.title,
-      description: project.summary,
-      type: "article",
-    },
-  };
+    description: project.summary || project.title,
+    path: `/projects/${project.slug}`,
+    type: "article",
+  });
 }
 
 export default async function ProjectDetailPage({ params }: Ctx) {
@@ -66,9 +64,6 @@ export default async function ProjectDetailPage({ params }: Ctx) {
                   {project.year || "—"} · {category?.label ?? categoryLabel(project.category)}
                 </span>
                 <span className="tag tag-dark">{project.status}</span>
-                {project.needsConfirmation ? (
-                  <span className="tag !border-warn/45 !text-warn">نیازمند تأیید</span>
-                ) : null}
               </div>
               <h1 className="display display-xl mt-4 text-paper-50">{project.title}</h1>
               <p className="lead !text-night-muted mt-5 max-w-[560px]">{project.summary}</p>
@@ -120,7 +115,7 @@ export default async function ProjectDetailPage({ params }: Ctx) {
             </div>
 
             <div className="overflow-hidden rounded-[16px] border border-[rgba(238,242,247,0.14)] bg-ink-800 p-2 shadow-[0_30px_70px_-40px_rgba(0,0,0,0.8)]">
-              <ProjectVisual variant={project.visual} />
+              <ProjectVisual variant={project.visual} alt={`پیش‌نمایش ${project.title}`} />
             </div>
           </div>
         </div>
@@ -133,12 +128,6 @@ export default async function ProjectDetailPage({ params }: Ctx) {
       <section className="section">
         <div className="container-page grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
           <div className="flex flex-col gap-12">
-            {project.needsConfirmation ? (
-              <div className="rounded-[10px] border border-warn/35 bg-warn/5 px-4 py-3 text-[13px] leading-[1.9] text-warn">
-                این Case Study هنوز توسط مالک سایت تأیید نشده و به‌عنوان پیش‌نویس نگهداری می‌شود.
-              </div>
-            ) : null}
-
             <Reveal className="grid gap-8 sm:grid-cols-2">
               <div>
                 <p className="eyebrow">

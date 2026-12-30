@@ -156,9 +156,6 @@ export default function Footer({
             <span className="latin-display text-[13px]" dir="ltr">
               {settings.brandEn}
             </span>
-            <Link href="/admin" className="transition-colors hover:text-paper-50">
-              ورود مدیر
-            </Link>
           </div>
         </div>
       </div>

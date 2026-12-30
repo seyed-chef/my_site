@@ -4,15 +4,17 @@ import { ArrowLeft, Check } from "lucide-react";
 import PageHero from "@/components/site/PageHero";
 import Reveal from "@/components/site/Reveal";
 import { getSettings } from "@/lib/db";
+import { pageMetadata } from "@/lib/seo";
 import { toFaDigits } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/process",
   title: "نحوه کار من",
   description:
     "مسیر همکاری از دریافت نیازمندی‌ها و تحلیل تا طراحی، توسعه، تست، تحویل و پشتیبانی؛ در ۸ گام شفاف.",
-};
+});
 
 export default function ProcessPage() {
   const settings = getSettings();

@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { toEnDigits } from "./utils";
+
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export const orderStatusSchema = z.enum([
   "new",
@@ -68,24 +71,53 @@ export const orderDataSchema = z.object({
   references: z
     .array(
       z.object({
-        url: z.string().trim().max(500),
+        url: z
+          .string()
+          .trim()
+          .max(500)
+          .refine(
+            (v) => v === "" || /^(https?:\/\/|www\.)[^\s]+$/i.test(v),
+            "نشانی نمونه باید با http یا https شروع شود",
+          ),
         note: z.string().trim().max(600),
       }),
     )
     .max(10),
   budget: z.string().trim().min(1, "محدوده بودجه را انتخاب کنید").max(120),
   timeline: z.string().trim().min(1, "زمان‌بندی را انتخاب کنید").max(120),
-  contact: z.object({
-    name: z.string().trim().min(2, "نام را وارد کنید").max(100),
-    email: z.string().trim().email("ایمیل معتبر وارد کنید").max(200),
-    phone: z
-      .string()
-      .trim()
-      .max(30)
-      .regex(/^[0-9+\-()\s]*$/, "شماره تماس معتبر وارد کنید"),
-    preferred: z.string().trim().min(1, "روش ارتباط را انتخاب کنید").max(40),
-    note: longText,
-  }),
+  contact: z
+    .object({
+      name: z.string().trim().min(2, "نام را وارد کنید").max(100),
+      email: z.string().trim().max(200).default(""),
+      phone: z.preprocess(
+        (v) => (typeof v === "string" ? toEnDigits(v) : ""),
+        z
+          .string()
+          .trim()
+          .max(30)
+          .regex(/^[0-9+\-()\s]*$/, "شماره تماس معتبر وارد کنید"),
+      ),
+      preferred: z.string().trim().min(1, "روش ارتباط را انتخاب کنید").max(40),
+      note: longText,
+    })
+    .superRefine((contact, ctx) => {
+      const wantsEmail = contact.preferred === "ایمیل";
+      if (contact.email) {
+        if (!emailPattern.test(contact.email)) {
+          ctx.addIssue({ code: "custom", path: ["email"], message: "ایمیل معتبر وارد کنید" });
+        }
+      } else if (wantsEmail) {
+        ctx.addIssue({ code: "custom", path: ["email"], message: "ایمیل معتبر وارد کنید" });
+      }
+      const hasPhone = contact.phone.replace(/\s/g, "").length >= 6;
+      if (!hasPhone && !wantsEmail) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["phone"],
+          message: "شماره تماس معتبر وارد کنید",
+        });
+      }
+    }),
 });
 
 export const orderSubmissionSchema = z.object({
@@ -236,9 +268,11 @@ export const settingsSchema = z.object({
     .max(12),
 });
 
+const PERSIAN_DEFAULT_ERROR = "اطلاعات ارسالی کامل یا معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.";
+
 export function firstIssue(error: z.ZodError): string {
   const issue = error.issues[0];
-  if (!issue) return "داده ورودی نامعتبر است";
-  const path = issue.path.join(".");
-  return path ? `${issue.message}` : issue.message;
+  if (!issue) return PERSIAN_DEFAULT_ERROR;
+  // Zod's built-in messages are English and technical; show a clear Persian one.
+  return /[\u0600-\u06FF]/.test(issue.message) ? issue.message : PERSIAN_DEFAULT_ERROR;
 }

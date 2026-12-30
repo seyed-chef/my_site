@@ -5,15 +5,17 @@ import ContactForm from "@/components/site/ContactForm";
 import PageHero from "@/components/site/PageHero";
 import Reveal from "@/components/site/Reveal";
 import { getSettings } from "@/lib/db";
+import { pageMetadata } from "@/lib/seo";
 import { toFaDigits } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "تماس",
   description:
     "تماس با سید حسین شفائی برای همکاری، سفارش پروژه یا پرسش. فرم تماس و مسیر سفارش‌ساز پروژه در دسترس است.",
-};
+  path: "/contact",
+});
 
 const socialLabels: { key: keyof ReturnType<typeof getSettings>["socials"]; label: string }[] = [
   { key: "github", label: "GitHub" },

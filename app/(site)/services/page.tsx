@@ -5,15 +5,17 @@ import PageHero from "@/components/site/PageHero";
 import Reveal from "@/components/site/Reveal";
 import ServiceIcon from "@/components/site/ServiceIcon";
 import { listPublicServices } from "@/lib/db";
+import { pageMetadata } from "@/lib/seo";
 import { toFaDigits } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "خدمات",
   description:
     "خدمات سید حسین شفائی: طراحی وب‌سایت اختصاصی، لندینگ پیج، وب‌سایت شرکتی و شخصی، وب‌اپلیکیشن و داشبورد، بک‌اند و API و بهینه‌سازی وب‌سایت.",
-};
+  path: "/services",
+});
 
 export default function ServicesPage() {
   const services = listPublicServices();

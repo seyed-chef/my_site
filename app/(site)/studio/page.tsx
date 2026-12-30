@@ -4,13 +4,15 @@ import { ArrowLeft } from "lucide-react";
 import DesignStudio from "@/components/site/DesignStudio";
 import PageHero from "@/components/site/PageHero";
 import Reveal from "@/components/site/Reveal";
+import { pageMetadata } from "@/lib/seo";
 import { toFaDigits } from "@/lib/utils";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "استودیوی طراحی — Design Your Digital Experience",
   description:
     "سبک، پالت رنگ، تایپوگرافی و حالت حرکت موردعلاقه خود را انتخاب کنید و نتیجه را زنده روی یک وب‌سایت کوچک، در دسکتاپ و موبایل ببینید.",
-};
+  path: "/studio",
+});
 
 const nextSteps = [
   {

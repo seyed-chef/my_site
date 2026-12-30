@@ -159,6 +159,12 @@ function createSchema(db: Database.Database) {
       read INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS rate_limits (
+      key TEXT PRIMARY KEY,
+      count INTEGER NOT NULL,
+      reset_at INTEGER NOT NULL
+    );
   `);
 }
 
@@ -221,6 +227,7 @@ function seedIfEmpty(db: Database.Database) {
   }
 
   migrateSkillsTable(db);
+  migrateSettingsDefaults(db);
 
   const skillCount = db.prepare("SELECT COUNT(*) AS c FROM skills").get() as { c: number };
   if (skillCount.c === 0) {
@@ -337,6 +344,36 @@ function seedIfEmpty(db: Database.Database) {
       }
     });
     tx();
+  }
+}
+
+function migrateSettingsDefaults(db: Database.Database) {
+  const row = db.prepare("SELECT value FROM settings WHERE key = 'site'").get() as
+    | { value: string }
+    | undefined;
+  if (!row) return;
+  const stored = parseJson<Record<string, unknown>>(row.value, {});
+  let changed = false;
+
+  /* Order form budgets used to start at 15 million. Move old defaults once to
+   * the entry-level ranges so small businesses are not scared away. */
+  const legacyBudgetIds = "under-15,15-35,35-80,over-80,unsure";
+  const budgets = Array.isArray(stored.budgets)
+    ? (stored.budgets as { id?: string }[]).map((b) => b?.id).join(",")
+    : "";
+  if (budgets === legacyBudgetIds) {
+    stored.budgets = seedSettings.budgets;
+    changed = true;
+  }
+
+  const legacyTimelines = "در اسرع وقت,۱ تا ۲ ماه,۲ تا ۴ ماه,بیش از ۴ ماه,انعطاف‌پذیر";
+  if (Array.isArray(stored.timelines) && stored.timelines.join(",") === legacyTimelines) {
+    stored.timelines = seedSettings.timelines;
+    changed = true;
+  }
+
+  if (changed) {
+    db.prepare("UPDATE settings SET value = ? WHERE key = 'site'").run(JSON.stringify(stored));
   }
 }
 
@@ -960,12 +997,19 @@ export function updateOrder(
 }
 
 export function deleteOrder(id: string): boolean {
+  const db = getDb();
   const files = listOrderFiles(id);
+  const tx = db.transaction(() => {
+    db.prepare("DELETE FROM order_files WHERE order_id = ?").run(id);
+    db.prepare("DELETE FROM order_prompts WHERE order_id = ?").run(id);
+    return db.prepare("DELETE FROM orders WHERE id = ?").run(id).changes > 0;
+  });
+  const deleted = tx();
   for (const f of files) {
     const p = path.join(UPLOAD_DIR, f.storedName);
     if (fs.existsSync(p)) fs.unlinkSync(p);
   }
-  return getDb().prepare("DELETE FROM orders WHERE id = ?").run(id).changes > 0;
+  return deleted;
 }
 
 export function orderStats() {
@@ -1020,6 +1064,30 @@ export function createUploadFile(record: {
   return { ...record, orderId: null, createdAt: now };
 }
 
+export function createUploadFiles(
+  records: {
+    id: string;
+    originalName: string;
+    storedName: string;
+    mime: string;
+    size: number;
+  }[],
+): OrderFileRecord[] {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const insert = db.prepare(
+    `INSERT INTO order_files (id, order_id, original_name, stored_name, mime, size, created_at)
+     VALUES (?, NULL, ?, ?, ?, ?, ?)`,
+  );
+  const tx = db.transaction(() => {
+    for (const r of records) {
+      insert.run(r.id, r.originalName, r.storedName, r.mime, r.size, now);
+    }
+  });
+  tx();
+  return records.map((r) => ({ ...r, orderId: null, createdAt: now }));
+}
+
 export function getFileById(id: string): OrderFileRecord | null {
   const row = getDb().prepare("SELECT * FROM order_files WHERE id = ?").get(id) as
     | FileRow
@@ -1034,7 +1102,9 @@ export function listOrderFiles(orderId: string): OrderFileRecord[] {
   return rows.map(rowToFile);
 }
 
-export function cleanupOrphanUploads(maxAgeHours = 24) {
+/* Draft files stay 7 days, so a customer can come back to an old draft
+ * without losing the files they already uploaded. */
+export function cleanupOrphanUploads(maxAgeHours = 7 * 24) {
   const cutoff = new Date(Date.now() - maxAgeHours * 3600 * 1000).toISOString();
   const rows = getDb()
     .prepare("SELECT * FROM order_files WHERE order_id IS NULL AND created_at < ?")
