@@ -32,13 +32,15 @@ export default function Footer({
   const socials = socialLabels.filter(({ key }) => settings.socials[key]);
 
   return (
-    <footer className="bg-ink-900 text-night border-t border-[rgba(238,242,247,0.1)]">
-      <div className="container-page pt-14 pb-8 md:pt-16">
+    <footer className="relative overflow-hidden border-t border-[rgba(238,242,247,0.08)] bg-[linear-gradient(180deg,#0c1917,#07110f)] text-night">
+      <div className="hairline-glow" aria-hidden="true" />
+      <span className="blob -bottom-40 start-[20%] h-[320px] w-[320px] bg-accent/10" aria-hidden="true" />
+      <div className="container-page relative pt-14 pb-8 md:pt-16">
         <div className="grid gap-10 lg:grid-cols-[1.3fr_0.7fr_0.9fr_0.9fr]">
           <div>
             <div className="flex items-center gap-3">
               <span
-                className="flex h-10 w-10 items-center justify-center rounded-[8px] border border-[rgba(238,242,247,0.18)] bg-ink-800"
+                className="icon-tile flex h-11 w-11 items-center justify-center rounded-[12px]"
                 aria-hidden="true"
               >
                 <span className="latin-display text-[17px] leading-none tracking-[0.04em] text-paper-100">
@@ -59,7 +61,7 @@ export default function Footer({
           </div>
 
           <div>
-            <h3 className="text-[13px] font-semibold text-paper-50">دسترسی سریع</h3>
+            <h3 className="footer-heading">دسترسی سریع</h3>
             <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-[14px] sm:grid-cols-1">
               {siteLinks.map((link) => (
                 <li key={link.href}>
@@ -75,7 +77,7 @@ export default function Footer({
           </div>
 
           <div>
-            <h3 className="text-[13px] font-semibold text-paper-50">خدمات</h3>
+            <h3 className="footer-heading">خدمات</h3>
             <ul className="mt-4 flex flex-col gap-2.5 text-[14px]">
               {services.slice(0, 6).map((service) => (
                 <li key={service.id}>
@@ -91,7 +93,7 @@ export default function Footer({
           </div>
 
           <div>
-            <h3 className="text-[13px] font-semibold text-paper-50">ارتباط</h3>
+            <h3 className="footer-heading">ارتباط</h3>
             <ul className="mt-4 flex flex-col gap-2.5 text-[14px]">
               {settings.contactEmail ? (
                 <li>
@@ -148,7 +150,7 @@ export default function Footer({
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-3 border-t border-[rgba(238,242,247,0.1)] pt-6 text-[12px] text-night-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 flex flex-col gap-3 border-t border-[rgba(238,242,247,0.08)] pt-6 text-[12px] text-night-muted sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {persianYear} {settings.brandFa} — همه حقوق محفوظ است.
           </p>

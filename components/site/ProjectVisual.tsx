@@ -22,7 +22,7 @@ export default function ProjectVisual({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-[14px] border border-[rgba(238,242,247,0.12)] bg-ink-850 ${className}`}
+      className={`zoom-media relative overflow-hidden rounded-[14px] border border-[rgba(238,242,247,0.12)] bg-ink-850 ${className}`}
     >
       <div className="flex items-center gap-2 border-b border-[rgba(238,242,247,0.1)] bg-ink-900 px-3.5 py-2.5">
         <span className="flex gap-1.5" aria-hidden="true">
@@ -48,6 +48,10 @@ export default function ProjectVisual({
         loading="lazy"
         decoding="async"
         draggable={false}
+      />
+      <span
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink-950/70 to-transparent"
+        aria-hidden="true"
       />
     </div>
   );

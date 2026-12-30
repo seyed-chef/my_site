@@ -17,14 +17,19 @@ export default function ProjectCard({ project }: { project: Project }) {
     <article className="group h-full">
       <Link
         href={`/projects/${project.slug}`}
-        className="flex h-full flex-col overflow-hidden rounded-[16px] border border-[rgba(238,242,247,0.1)] bg-ink-850 p-3 transition-[border-color,transform] duration-200 hover:border-[rgba(238,242,247,0.3)] sm:p-4"
-        style={{ transitionTimingFunction: "var(--ease)" }}
+        className="card-hover flex h-full flex-col overflow-hidden rounded-[18px] border border-[rgba(238,242,247,0.1)] bg-[linear-gradient(180deg,rgba(20,38,34,0.85),rgba(12,25,23,0.95))] p-3 sm:p-4"
       >
-        <ProjectVisual variant={project.visual} alt={`پیش‌نمایش ${project.title}`} />
+        <div className="relative overflow-hidden rounded-[14px]">
+          <ProjectVisual variant={project.visual} alt={`پیش‌نمایش ${project.title}`} />
+        </div>
 
-        <div className="flex flex-1 flex-col items-start px-1 pb-1 pt-4 sm:px-2">
+        <div className="flex flex-1 flex-col items-start px-1 pb-1 pt-5 sm:px-2">
           <div className="flex w-full items-center justify-between gap-3">
-            <span className="tag">{project.status}</span>
+            <span className="tag !gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden="true" />
+              {project.status}
+            </span>
+            {project.year ? <span className="mono-index text-muted">{project.year}</span> : null}
           </div>
 
           <h3 className="mt-3 display display-md text-body">{project.title}</h3>
@@ -47,7 +52,11 @@ export default function ProjectCard({ project }: { project: Project }) {
 
           <span className="link-underline mt-5">
             مشاهده Case Study
-            <ArrowLeft size={15} strokeWidth={1.5} />
+            <ArrowLeft
+              size={15}
+              strokeWidth={1.5}
+              className="transition-transform duration-200 group-hover:-translate-x-1"
+            />
           </span>
         </div>
       </Link>

@@ -49,11 +49,12 @@ export default function Header({
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="sticky top-0 z-50 bg-ink-900 text-night border-b border-[rgba(238,242,247,0.1)]">
+    <header className="sticky top-0 z-50 border-b border-[rgba(238,242,247,0.08)] bg-ink-950/80 text-night backdrop-blur-xl">
+      <div className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-px bg-gradient-to-l from-transparent via-accent-bright/35 to-transparent" aria-hidden="true" />
       <div className="container-page flex h-[68px] items-center justify-between gap-6">
-        <Link href="/" className="flex items-center gap-3 shrink-0" aria-label={`${brandFa} — صفحه اصلی`}>
+        <Link href="/" className="group flex items-center gap-3 shrink-0" aria-label={`${brandFa} — صفحه اصلی`}>
           <span
-            className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[rgba(238,242,247,0.18)] bg-ink-800"
+            className="icon-tile flex h-10 w-10 items-center justify-center rounded-[11px] transition-transform duration-200 group-hover:-rotate-3"
             aria-hidden="true"
           >
             <span className="latin-display text-[15px] leading-none tracking-[0.04em] text-paper-100">
@@ -76,16 +77,16 @@ export default function Header({
                 key={link.href}
                 href={link.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative rounded-[6px] px-3.5 py-2 text-[14.5px] transition-colors duration-150 ${
+                className={`relative rounded-full px-3.5 py-2 text-[14.5px] transition-colors duration-150 ${
                   active
-                    ? "text-paper-50"
-                    : "text-night-muted hover:text-paper-50"
+                    ? "bg-[rgba(238,242,247,0.07)] text-paper-50"
+                    : "text-night-muted hover:bg-[rgba(238,242,247,0.04)] hover:text-paper-50"
                 }`}
               >
                 {link.label}
                 {active ? (
                   <span
-                    className="absolute inset-x-3.5 -bottom-[1px] h-[2px] rounded-full bg-accent-bright"
+                    className="absolute inset-x-4 -bottom-[1px] h-[2px] rounded-full bg-gradient-to-l from-clay-bright to-accent-bright"
                     aria-hidden="true"
                   />
                 ) : null}
@@ -114,7 +115,7 @@ export default function Header({
       {open ? (
         <div
           id="mobile-menu"
-          className="lg:hidden fixed inset-x-0 top-[68px] bottom-0 z-40 overflow-y-auto bg-ink-900 text-night border-t border-[rgba(238,242,247,0.1)]"
+          className="lg:hidden fixed inset-x-0 top-[68px] bottom-0 z-40 overflow-y-auto bg-ink-950 text-night border-t border-[rgba(238,242,247,0.1)]"
         >
           <div className="container-page flex min-h-full flex-col py-8">
             <nav className="flex flex-col" aria-label="ناوبری موبایل">

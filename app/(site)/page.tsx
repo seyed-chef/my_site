@@ -46,16 +46,18 @@ export default function HomePage() {
       {/* Hero */}
       <section className="relative overflow-hidden bg-ink-900 text-night">
         <div
-          className="dot-grid pointer-events-none absolute inset-0 opacity-40"
+          className="dot-grid pointer-events-none absolute inset-0 opacity-40 [mask-image:linear-gradient(180deg,#000_0%,transparent_88%)]"
           aria-hidden="true"
         />
-        <div className="container-page relative grid gap-12 pt-10 pb-16 md:pt-16 md:pb-20 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-14">
+        <span className="blob -top-40 end-[8%] h-[460px] w-[460px] bg-accent/25" aria-hidden="true" />
+        <span className="blob top-24 start-[-120px] h-[380px] w-[380px] bg-clay/10" aria-hidden="true" />
+        <div className="container-page relative grid gap-12 pt-12 pb-16 md:pt-20 md:pb-24 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-14">
           <div className="hero-enter">
             <div className="eyebrow eyebrow-host">
               <span className="status-dot" aria-hidden="true" />
               <span>{settings.heroEyebrow}</span>
             </div>
-            <h1 className="display display-xl mt-5 text-paper-50">{settings.heroTitle}</h1>
+            <h1 className="display display-xl text-shine mt-6">{settings.heroTitle}</h1>
             <p className="lead !text-night-muted mt-5 max-w-[560px]">{settings.heroLead}</p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -68,15 +70,32 @@ export default function HomePage() {
               </Link>
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-night-muted">
+            <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-[rgba(238,242,247,0.12)] pt-6">
+              <span className="flex flex-col">
+                <span className="latin-display text-[24px] leading-none text-paper-50">
+                  {toFaDigits(projects.length)}
+                </span>
+                <span className="mt-1.5 text-[12px] text-night-muted">نمونه‌کار</span>
+              </span>
+              <span className="flex flex-col">
+                <span className="latin-display text-[24px] leading-none text-paper-50">
+                  {toFaDigits(skills.length)}
+                </span>
+                <span className="mt-1.5 text-[12px] text-night-muted">مهارت</span>
+              </span>
+              <span className="flex flex-col">
+                <span className="latin-display text-[24px] leading-none text-paper-50">
+                  {toFaDigits(services.length)}
+                </span>
+                <span className="mt-1.5 text-[12px] text-night-muted">خدمت</span>
+              </span>
               {settings.availability ? (
-                <span className="flex items-center gap-2 text-paper-100">
-                  <span className="status-dot" aria-hidden="true" />
+                <span className="flex items-center gap-2 self-center rounded-full border border-ok/30 bg-ok/10 px-3 py-1.5 text-[12.5px] text-paper-100">
+                  <span className="status-dot !bg-ok" aria-hidden="true" />
                   {settings.availability}
                 </span>
               ) : null}
-              <span>{settings.roleFa}</span>
-              <Link href="/studio" className="link-underline on-dark !text-[13px]">
+              <Link href="/studio" className="link-underline on-dark !text-[13px] self-center">
                 استودیوی طراحی
               </Link>
             </div>
@@ -135,12 +154,17 @@ export default function HomePage() {
               <Reveal key={service.id} delay={i * 50}>
                 <Link
                   href={`/services#${service.slug}`}
-                  className="flex h-full flex-col rounded-[14px] border border-[rgba(238,242,247,0.1)] bg-ink-850 p-5 transition-colors duration-200 hover:border-accent/50"
+                  className="card-hover flex h-full flex-col rounded-[16px] border border-[rgba(238,242,247,0.1)] bg-[linear-gradient(180deg,rgba(20,38,34,0.8),rgba(12,25,23,0.9))] p-5"
                 >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-[9px] border border-clay/25 bg-clay-soft text-clay">
-                    <ServiceIcon name={service.icon} size={20} />
+                  <span className="flex w-full items-center justify-between">
+                    <span className="icon-tile flex h-11 w-11 items-center justify-center rounded-[11px] text-accent-bright">
+                      <ServiceIcon name={service.icon} size={21} />
+                    </span>
+                    <span className="mono-index text-muted">
+                      {toFaDigits(String(i + 1).padStart(2, "0"))}
+                    </span>
                   </span>
-                  <h3 className="mt-4 text-[17px] font-semibold leading-[1.6] text-body">
+                  <h3 className="mt-5 text-[17px] font-semibold leading-[1.6] text-body">
                     {service.title}
                   </h3>
                   <p className="mt-2 flex-1 text-[13.5px] leading-[1.95] text-muted">
@@ -177,15 +201,13 @@ export default function HomePage() {
             </Link>
           </Reveal>
 
-          <ol className="mt-9 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {settings.processSteps.slice(0, 4).map((step, i) => (
-              <Reveal as="li" key={`${step.title}-${i}`} delay={i * 40}>
-                <div className="border-t border-[rgba(238,242,247,0.22)] pt-4">
-                  <span className="mono-index text-clay-bright">
-                    {toFaDigits(String(i + 1).padStart(2, "0"))}
-                  </span>
-                  <h3 className="mt-2 text-[15.5px] font-semibold text-body">{step.title}</h3>
-                  <p className="mt-1.5 text-[13px] leading-[1.9] text-muted">{step.description}</p>
+              <Reveal as="li" key={`${step.title}-${i}`} delay={i * 40} className="h-full">
+                <div className="step-card">
+                  <span className="step-number">{toFaDigits(String(i + 1).padStart(2, "0"))}</span>
+                  <h3 className="mt-4 text-[15.5px] font-semibold text-body">{step.title}</h3>
+                  <p className="mt-2 text-[13px] leading-[1.9] text-muted">{step.description}</p>
                 </div>
               </Reveal>
             ))}
@@ -217,7 +239,8 @@ export default function HomePage() {
             </Reveal>
 
             <Reveal delay={80}>
-              <div className="rounded-[18px] border border-[rgba(238,242,247,0.14)] bg-ink-800 p-2 shadow-[0_30px_70px_-40px_rgba(0,0,0,0.8)]">
+              <div className="relative rounded-[20px] border border-[rgba(238,242,247,0.14)] bg-ink-800 p-2 shadow-[0_40px_90px_-44px_rgba(0,0,0,0.9)]">
+                <span className="blob -bottom-16 end-[12%] -z-0 h-[220px] w-[220px] bg-accent/25" aria-hidden="true" />
                 <div className="flex items-center gap-2 px-2 py-2">
                   <span className="flex gap-1.5" aria-hidden="true">
                     <span className="h-2.5 w-2.5 rounded-full bg-ink-500" />
@@ -252,8 +275,10 @@ export default function HomePage() {
       <section className="section-tight bg-ink-950">
         <div className="container-page">
           <Reveal>
-            <div className="relative overflow-hidden rounded-[20px] border border-[rgba(238,242,247,0.1)] bg-ink-900 px-6 py-10 text-night sm:px-10 sm:py-12">
+            <div className="relative overflow-hidden rounded-[24px] border border-[rgba(238,242,247,0.12)] bg-[linear-gradient(135deg,#0f2723,#0c1917_55%,#1a2f29)] px-6 py-10 text-night shadow-[0_40px_90px_-50px_rgba(0,0,0,0.9)] sm:px-10 sm:py-12">
               <div className="dot-grid pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
+              <span className="blob -top-24 start-[8%] h-[280px] w-[280px] bg-accent/25" aria-hidden="true" />
+              <span className="blob -bottom-28 end-[4%] h-[260px] w-[260px] bg-clay/15" aria-hidden="true" />
               <div className="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
                 <div>
                   <p className="eyebrow eyebrow-host">
